@@ -32,6 +32,7 @@ export function useCreateAccount(onCreated: () => void): UseCreateAccountResult 
             usedAmount: isCreditCard ? values.usedAmount : undefined,
             closingDay: isCreditCard ? values.closingDay : undefined,
             dueDay: isCreditCard ? values.dueDay : undefined,
+            closingDayStartsNextCycle: isCreditCard ? values.closingDayStartsNextCycle : undefined,
             nextClosingDay: isCreditCard ? values.nextClosingDay : undefined,
             nextDueDay: isCreditCard ? values.nextDueDay : undefined,
             color: values.color,

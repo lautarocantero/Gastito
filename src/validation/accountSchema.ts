@@ -16,6 +16,8 @@ export const accountSchema = z.object({
   usedAmount: boundedNumber().nonnegative().optional(),
   closingDay: boundedNumber().int().min(1).max(31).optional(),
   dueDay: boundedNumber().int().min(1).max(31).optional(),
+  /** Si es true, una compra hecha el mismo día de cierre entra al resumen siguiente. */
+  closingDayStartsNextCycle: z.boolean().optional(),
   nextClosingDay: boundedNumber().int().min(1).max(31).optional(),
   nextDueDay: boundedNumber().int().min(1).max(31).optional(),
   minPayment: boundedNumber().nonnegative().optional(),

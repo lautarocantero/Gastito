@@ -10,6 +10,7 @@ import { resolveOwnerLabel } from '@/utils/domain/resolveOwnerLabel'
 import { resolvePaymentDisplayDate } from '@/utils/domain/resolvePaymentDisplayDate'
 import { allocateCardPayments } from '@/utils/domain/computeCardDebts'
 import { resolveCardMovementCycle } from '@/utils/domain/resolveCardMovementCycle'
+import { resolveCardDates } from '@/utils/domain/resolveCardDates'
 import { resolveMovementConcept } from '@/utils/domain/resolveMovementConcept'
 import { resolveMovementDetail } from '@/utils/domain/resolveMovementDetail'
 import { PaymentStatus } from '@/typings/domain/enums'
@@ -40,7 +41,8 @@ export function useUnifiedEntries(): UnifiedEntry[] {
         accountType: account?.type,
         ownerLabel: resolveOwnerLabel(payment.ownerType, payment.ownerId, members),
         categoryName: categoriesById.get(payment.categoryId)?.name ?? t('common.uncategorized'),
-        displayDate
+        displayDate,
+        cardDates: resolveCardDates(account, displayDate, payment.dueDate)
       }
       return { ...view, origin: 'payment', isPast: displayDate < todayIso }
     })
@@ -59,6 +61,14 @@ export function useUnifiedEntries(): UnifiedEntry[] {
           id: movement.id,
           amount: movement.amount,
           displayDate,
+          cardDates: cycle
+            ? resolveCardDates(
+                accountsById.get(movement.accountId),
+                cycle.isOverdue ? cycle.ownClosingDate : displayDate,
+                movement.date
+              )
+            : undefined,
+          isOverdue: cycle?.isOverdue ?? false,
           status:
             cycle?.status ??
             (movement.date <= todayIso ? PaymentStatus.PAID : PaymentStatus.PENDING),

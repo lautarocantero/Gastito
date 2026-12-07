@@ -3,6 +3,7 @@ import { organicColors } from '@/theme/tokens'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
 import { formatRelativeDaysLabel } from '@/utils/formatting/formatDate'
 import { MovementType, PaymentKind } from '@/typings/domain/enums'
+import { CardDatesLabel } from '@/modules/payments/components/CardDatesLabel'
 import type { CalendarTimelineCardProps } from '../typings/props'
 
 function isIncomeEntry(entry: CalendarTimelineCardProps['entry']): boolean {
@@ -56,6 +57,7 @@ export function CalendarTimelineCard({
         <Typography variant="caption" sx={{ color: mutedTextColor }}>
           {relativeLabel}
         </Typography>
+        {entry.cardDates && <CardDatesLabel cardDates={entry.cardDates} color={mutedTextColor} />}
         <Stack direction="row" justifyContent="space-between" alignItems="flex-end" gap={2}>
           <Stack spacing={0.25} minWidth={0}>
             <Typography variant="body1" fontWeight={600} noWrap sx={{ color: textColor }}>

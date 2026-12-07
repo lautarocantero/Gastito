@@ -1,15 +1,15 @@
-/* Sincronizado a mano con src/theme/tokens.ts (paleta Organic). */
+/* Sincronizado a mano con src/theme/tokens.ts (paleta Dinero). */
 /* Bootstrap se usa SOLO para utilidades de layout (d-flex, gap-*, mt-*, etc). */
 /* Sus componentes interactivos (modal, dropdown, tooltip) están prohibidos: todo lo interactivo es MUI. */
 :root {
-  --bs-primary: #ab5e2b;
-  --bs-primary-rgb: 171, 94, 43;
-  --bs-secondary: #6a7851;
-  --bs-secondary-rgb: 106, 120, 81;
-  --bs-body-bg: #f5ead8;
-  --bs-body-color: #8c491a;
-  --bs-border-color: #dcd3c4;
-  --bs-border-radius: 28px;
-  --bs-border-radius-pill: 999px;
-  --bs-font-sans-serif: 'Figtree', sans-serif;
+  --bs-primary: #0b7d3c;
+  --bs-primary-rgb: 11, 125, 60;
+  --bs-secondary: #1a1f1b;
+  --bs-secondary-rgb: 26, 31, 27;
+  --bs-body-bg: #f3f4f2;
+  --bs-body-color: #1a1f1b;
+  --bs-border-color: #dfe3df;
+  --bs-border-radius: 0;
+  --bs-border-radius-pill: 0;
+  --bs-font-sans-serif: 'Archivo', system-ui, sans-serif;
 }

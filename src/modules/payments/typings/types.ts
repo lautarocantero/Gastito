@@ -4,6 +4,7 @@ import type { AccountType, AmountMode, PaymentStatus } from '@/typings/domain/en
 import type { addPaymentFormSchema } from '@/validation/addPaymentFormSchema'
 import type { unlockFormSchema } from '@/validation/unlockFormSchema'
 import type { editCredentialsFormSchema } from '@/validation/editCredentialsFormSchema'
+import type { CardDates } from '@/utils/domain/resolveCardDates'
 import type { PaymentFilter, PaymentMethodFilter, PaymentSortBy, PaymentTypeFilter } from './enums'
 
 export type PaymentView = Payment & {
@@ -12,6 +13,7 @@ export type PaymentView = Payment & {
   ownerLabel: string
   categoryName: string
   displayDate: string
+  cardDates?: CardDates
 }
 
 export type PaymentOriginEntry = PaymentView & { origin: 'payment'; isPast: boolean }
@@ -21,6 +23,8 @@ export type MovementOriginEntry = {
   id: string
   amount: number
   displayDate: string
+  cardDates?: CardDates
+  isOverdue?: boolean
   status: PaymentStatus
   accountType?: AccountType
   accountName: string

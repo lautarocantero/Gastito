@@ -4,6 +4,9 @@ import type { LocaleNamespace } from '../types'
 export const payments = {
   es: {
     'payments.column.date': 'Fecha',
+    'payments.date.closing': 'Cierre',
+    'payments.date.due': 'Vence',
+    'payments.date.bought': 'Compra',
     'payments.column.title': 'Título',
     'payments.column.status': 'Estado',
     'payments.column.method': 'Método de pago',
@@ -140,6 +143,9 @@ export const payments = {
   },
   en: {
     'payments.column.date': 'Date',
+    'payments.date.closing': 'Closes',
+    'payments.date.due': 'Due',
+    'payments.date.bought': 'Bought',
     'payments.column.title': 'Title',
     'payments.column.status': 'Status',
     'payments.column.method': 'Payment method',

@@ -24,16 +24,16 @@ export function LogoutButton({ collapsed = false }: LogoutButtonProps): React.JS
         minHeight: 48,
         justifyContent: collapsed ? 'center' : 'flex-start',
         borderRadius: 0,
-        borderColor: 'rgba(255,253,249,0.45)',
+        border: 0,
         color: 'rgba(255,253,249,0.95)',
         px: collapsed ? 0 : 2,
         '&:hover': {
-          backgroundColor: 'rgba(255,253,249,0.12)',
-          borderColor: 'rgba(255,253,249,0.45)'
+          backgroundColor: 'rgba(255,255,255,0.08)',
+          border: 0
         },
         '&.Mui-disabled': {
           color: 'rgba(255,253,249,0.6)',
-          borderColor: 'rgba(255,253,249,0.3)'
+          border: 0
         }
       }}
     >

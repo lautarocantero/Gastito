@@ -36,6 +36,7 @@ export function AddAccountForm({
       usedAmount: undefined,
       closingDay: undefined,
       dueDay: undefined,
+      closingDayStartsNextCycle: false,
       nextClosingDay: undefined,
       nextDueDay: undefined,
       color: '#7a4a23'

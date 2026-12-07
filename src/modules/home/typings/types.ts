@@ -28,6 +28,13 @@ export type HomeDebtItem = {
   amount: number
 }
 
+/** Saldo disponible al cierre de cada día del mes en curso (real hasta hoy, proyectado después). */
+export type BalancePoint = {
+  day: number
+  balance: number
+  projected: boolean
+}
+
 export type HomeData = {
   debts: HomeDebtItem[]
   totalDebt: number
@@ -37,5 +44,14 @@ export type HomeData = {
   pendingCount: number
   remainingAfterPayments: number
   upcomingPayments: UpcomingPaymentView[]
+  upcomingExtraCount: number
+  upcomingExtraTotal: number
   recentMovements: RecentMovementView[]
+  balanceSeries: BalancePoint[]
+  todayDay: number
+  daysInMonth: number
+  projectedEndBalance: number
+  monthIncome: number
+  monthExpense: number
+  totalSaved: number
 }

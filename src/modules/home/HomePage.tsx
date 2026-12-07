@@ -1,94 +1,81 @@
-import { Box, Link as MuiLink, Stack, Typography } from '@mui/material'
-import WarningIcon from '@mui/icons-material/Warning'
-import ScheduleIcon from '@mui/icons-material/Schedule'
-import { Link as RouterLink } from 'react-router-dom'
+import { Box } from '@mui/material'
+import Grid from '@mui/material/Grid2'
 import { ROUTES } from '@/router/routes'
-import { organicColors, organicTypography } from '@/theme/tokens'
-import { HomeDebtsCard } from './components/HomeDebtsCard'
 import { HeroBalanceCard } from './components/HeroBalanceCard'
+import { MonthStatusCards } from './components/MonthStatusCards'
+import { HomeStatsRow } from './components/HomeStatsRow'
+import { HomeSection } from './components/HomeSection'
+import { HomeDebtsCard } from './components/HomeDebtsCard'
 import { UpcomingPaymentsList } from './components/UpcomingPaymentsList'
 import { RecentMovementsList } from './components/RecentMovementsList'
 import { useHomeData } from './useHomeData'
 
+const GAP = { xs: 2, md: 3 }
+
 export function HomePage(): React.JSX.Element {
-  const {
-    totalAvailable,
-    accounts,
-    pendingTotal,
-    pendingCount,
-    remainingAfterPayments,
-    upcomingPayments,
-    recentMovements,
-    debts,
-    totalDebt
-  } = useHomeData()
+  const data = useHomeData()
 
   return (
-    <Stack spacing={{ xs: 4, md: 5 }} component="section" aria-label="Resumen de hoy">
-      <HeroBalanceCard
-        totalAvailable={totalAvailable}
-        accounts={accounts}
-        pendingTotal={pendingTotal}
-        pendingCount={pendingCount}
-        remainingAfterPayments={remainingAfterPayments}
-        debtsSlot={<HomeDebtsCard debts={debts} totalDebt={totalDebt} />}
+    <Box
+      component="section"
+      aria-label="Resumen de hoy"
+      sx={{ display: 'flex', flexDirection: 'column', gap: GAP, maxWidth: 1440 }}
+    >
+      <Grid container spacing={GAP} sx={{ alignItems: 'stretch' }}>
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <HeroBalanceCard
+            totalAvailable={data.totalAvailable}
+            accounts={data.accounts}
+            balanceSeries={data.balanceSeries}
+            todayDay={data.todayDay}
+            daysInMonth={data.daysInMonth}
+            projectedEndBalance={data.projectedEndBalance}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <MonthStatusCards
+            pendingTotal={data.pendingTotal}
+            pendingCount={data.pendingCount}
+            remainingAfterPayments={data.remainingAfterPayments}
+          />
+        </Grid>
+      </Grid>
+
+      <HomeStatsRow
+        monthIncome={data.monthIncome}
+        monthExpense={data.monthExpense}
+        totalSaved={data.totalSaved}
+        totalDebt={data.totalDebt}
       />
 
-      <Box component="section" aria-labelledby="upcoming-payments-title">
-        <Typography
-          id="upcoming-payments-title"
-          component="h2"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.5,
-            mb: 2.25,
-            fontFamily: organicTypography.titleFontFamily,
-            fontSize: '1.75rem',
-            fontWeight: 400,
-            color: organicColors.orange.dark
-          }}
-        >
-          <WarningIcon fontSize="large" aria-hidden="true" />
-          Lo más urgente
-        </Typography>
-        <UpcomingPaymentsList payments={upcomingPayments} />
-        <MuiLink
-          component={RouterLink}
-          to={ROUTES.CALENDAR}
-          sx={{ display: 'inline-block', mt: 2 }}
-        >
-          Ver el calendario completo →
-        </MuiLink>
-      </Box>
+      <Grid container spacing={GAP} sx={{ alignItems: 'stretch' }}>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <HomeSection
+            id="upcoming-payments-title"
+            title="Lo más urgente"
+            linkTo={ROUTES.CALENDAR}
+            linkLabel="Ver calendario"
+          >
+            <UpcomingPaymentsList
+              payments={data.upcomingPayments}
+              extraCount={data.upcomingExtraCount}
+              extraTotal={data.upcomingExtraTotal}
+            />
+          </HomeSection>
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <HomeSection
+            id="recent-movements-title"
+            title="Lo último que pasó"
+            linkTo={ROUTES.CALENDAR}
+            linkLabel="Ver todos"
+          >
+            <RecentMovementsList movements={data.recentMovements} />
+          </HomeSection>
+        </Grid>
+      </Grid>
 
-      <Box component="section" aria-labelledby="recent-movements-title">
-        <Typography
-          id="recent-movements-title"
-          component="h2"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.5,
-            mb: 2.25,
-            fontFamily: organicTypography.titleFontFamily,
-            fontSize: '1.75rem',
-            fontWeight: 400,
-            color: organicColors.orange.dark
-          }}
-        >
-          <ScheduleIcon fontSize="large" aria-hidden="true" />
-          Lo último que pasó
-        </Typography>
-        <RecentMovementsList movements={recentMovements} />
-        <MuiLink
-          component={RouterLink}
-          to={ROUTES.CALENDAR}
-          sx={{ display: 'inline-block', mt: 2 }}
-        >
-          Ver toda la línea de tiempo →
-        </MuiLink>
-      </Box>
-    </Stack>
+      <HomeDebtsCard debts={data.debts} totalDebt={data.totalDebt} />
+    </Box>
   )
 }

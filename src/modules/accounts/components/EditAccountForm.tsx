@@ -38,6 +38,7 @@ export function EditAccountForm({
       usedAmount: account.usedAmount,
       closingDay: account.closingDay,
       dueDay: account.dueDay,
+      closingDayStartsNextCycle: account.closingDayStartsNextCycle ?? false,
       nextClosingDay: account.nextClosingDay,
       nextDueDay: account.nextDueDay,
       color: account.color ?? resolveAccountTypeColor(account.type).main

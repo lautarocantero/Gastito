@@ -1,51 +1,71 @@
 import { FontSizeLevel } from './FontScale/typings/enums'
 
+/**
+ * Paleta "Dinero" (rediseño 2026). Se mantienen los nombres históricos de las claves
+ * (orange, sage, brown…) para que todas las pantallas tomen la nueva UI sin tocar su código:
+ *   - orange → tinta / pendiente / gasto (neutro oscuro)
+ *   - sage   → verde de marca / ingreso / "a favor"
+ *   - brown  → tinta profunda (botones fuertes, cuentas bancarias)
+ * Los colores nuevos de marca viven en `brand` e `ink`.
+ */
 export const organicColors = {
-  background: '#f5ead8',
-  surface: '#fffdf9',
+  background: '#f3f4f2',
+  surface: '#ffffff',
+  brand: {
+    // main con texto blanco ≥ 4.5:1 (WCAG AA)
+    main: '#0b7d3c',
+    bright: '#12a150',
+    dark: '#08522a',
+    deep: '#05351b',
+    line: '#9bdcb2',
+    light: '#cdeed9',
+    tint: '#eaf7ef'
+  },
+  ink: {
+    main: '#1a1f1b',
+    soft: '#4b524d',
+    muted: '#5d655f',
+    faint: '#a9b0aa'
+  },
   orange: {
-    // main oscurecido ~4% respecto al original (#b2622d) para que el texto blanco de los
-    // botones contained cumpla 4.5:1 (WCAG AA) — el original daba 4.489:1
-    main: '#ab5e2b',
-    dark: '#8c491a',
-    tint: '#fff2eb'
+    main: '#2b322d',
+    dark: '#1a1f1b',
+    tint: '#eff1ef'
   },
   sage: {
-    // main oscurecido ~7% respecto al original (#728157) por el mismo motivo — el original
-    // daba 4.206:1 con texto blanco
-    main: '#6a7851',
-    dark: '#3d472b',
-    tint: '#f0fae1'
+    main: '#0b7d3c',
+    dark: '#08522a',
+    tint: '#eaf7ef'
   },
   brown: {
-    main: '#7a4a23',
-    dark: '#4f2f15',
-    tint: '#f7ece1'
+    main: '#2b322d',
+    dark: '#1a1f1b',
+    tint: '#eff1ef'
   },
   blue: {
-    main: '#3f6a8a',
-    dark: '#254a63',
-    tint: '#e9f1f6'
+    main: '#2f6b8f',
+    dark: '#1d4a66',
+    tint: '#e8f1f6'
   },
   income: {
-    main: '#2f4022',
-    border: '#d7e7bf',
-    iconBg: '#dcecc4',
-    tint: '#eef6e2'
+    main: '#08522a',
+    border: '#cdeed9',
+    iconBg: '#cdeed9',
+    tint: '#eaf7ef'
   },
   paid: {
-    main: '#6b4b10',
-    border: '#f0d492',
-    tint: '#fbe7b4'
+    main: '#0a6e36',
+    border: '#9bdcb2',
+    tint: '#d5efdd'
   },
   overdue: {
-    main: '#993225',
-    border: '#d9564a',
-    tint: '#fde3e1'
+    main: '#b3260c',
+    border: '#e2553a',
+    tint: '#fdebe6'
   },
   neutral: {
-    textSecondary: '#645c50',
-    border: '#dcd3c4'
+    textSecondary: '#5d655f',
+    border: '#dfe3df'
   },
   violet: {
     main: '#6a4a8a',
@@ -57,25 +77,28 @@ export const organicColors = {
   weakYellowMuted: 'rgba(240, 212, 146, 0.55)'
 } as const
 
+/** Paneles oscuros (sidebar, cabeceras de Calendario y Cuentas): verde profundo plano. */
 export const sidebarColors = {
-  gradient: 'linear-gradient(180deg,#7a4a23 0%,#6b3f1d 45%,#583318 100%)',
-  patternOpacity: 0.12,
-  onDark: '#fffdf9'
+  gradient: '#05351b',
+  patternOpacity: 0,
+  onDark: '#ffffff'
 } as const
 
 export const headerColors = {
-  gradient: 'linear-gradient(90deg,#f7e8d6 0%,#fbf3e8 42%,#fdf9f3 100%)',
-  patternOpacity: 0.14
+  gradient: '#ffffff',
+  patternOpacity: 0
 } as const
 
 export const organicTypography = {
-  titleFontFamily: '"Caprasimo", "Figtree", sans-serif',
-  bodyFontFamily: '"Figtree", sans-serif'
+  /** "Gastito Display" = Archivo 800 sin importar el peso pedido (ver theme/displayFont.ts). */
+  titleFontFamily: '"Gastito Display", "Archivo", system-ui, sans-serif',
+  bodyFontFamily: '"Archivo", system-ui, sans-serif'
 } as const
 
 export const organicShape = {
   containerRadius: 0,
-  pillRadius: 999,
+  /** Sin esquinas redondeadas: botones y chips también son rectos. */
+  pillRadius: 0,
   minTouchTargetHeight: 48
 } as const
 
@@ -88,7 +111,7 @@ export const organicFontScaleLevels: Record<FontSizeLevel, number> = {
 }
 
 export const organicLayout = {
-  sidebarWidth: 290,
+  sidebarWidth: 260,
   sidebarWidthCollapsed: 88,
   /** En mobile el drawer deja ver una franja del fondo para que se entienda cómo cerrarlo. */
   sidebarMobileMaxWidth: '85vw',

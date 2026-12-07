@@ -41,18 +41,18 @@ const OPTIONS = [
 
 export function StepChooseType({ onChoose }: StepChooseTypeProps): React.JSX.Element {
   return (
-    <Stack spacing={2}>
+    <Stack spacing={0}>
       <Typography
         component="h2"
         sx={{
           fontFamily: organicTypography.titleFontFamily,
           fontSize: '1.25rem',
-          fontWeight: 400,
-          color: organicColors.orange.dark
+          color: organicColors.ink.main
         }}
       >
         Paso 1 — ¿Qué querés anotar?
       </Typography>
+      <Box sx={{ height: 16 }} />
       {OPTIONS.map(({ type, icon: Icon, title, subtitle, accent }) => (
         <ButtonBase
           key={type}
@@ -61,10 +61,11 @@ export function StepChooseType({ onChoose }: StepChooseTypeProps): React.JSX.Ele
             display: 'flex',
             alignItems: 'center',
             gap: 2,
-            p: 2,
-            border: `1px solid ${organicColors.neutral.border}`,
+            p: 2.5,
+            mt: '-2px',
+            border: `2px solid ${organicColors.neutral.border}`,
             textAlign: 'left',
-            '&:hover': { backgroundColor: accent.tint }
+            '&:hover': { backgroundColor: '#f7f9f7', borderColor: organicColors.ink.main, zIndex: 1 }
           }}
         >
           <Box
@@ -82,7 +83,7 @@ export function StepChooseType({ onChoose }: StepChooseTypeProps): React.JSX.Ele
             <Icon />
           </Box>
           <Box flexGrow={1} minWidth={0}>
-            <Typography sx={{ fontWeight: 600 }}>{title}</Typography>
+            <Typography sx={{ fontWeight: 800 }}>{title}</Typography>
             <Typography variant="body2" color="text.secondary">
               {subtitle}
             </Typography>

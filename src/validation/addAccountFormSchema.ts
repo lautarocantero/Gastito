@@ -16,6 +16,7 @@ export const addAccountFormSchema = z
     usedAmount: numberField(z.number().nonnegative().optional()),
     closingDay: numberField(z.number().int().min(1).max(31).optional()),
     dueDay: numberField(z.number().int().min(1).max(31).optional()),
+    closingDayStartsNextCycle: z.boolean().optional(),
     nextClosingDay: numberField(z.number().int().min(1).max(31).optional()),
     nextDueDay: numberField(z.number().int().min(1).max(31).optional()),
     color: z.string().optional()

@@ -1,6 +1,6 @@
-import { ListItem, ListItemButton, ListItemIcon, ListItemText, Tooltip } from '@mui/material'
+import { ListItem, ListItemButton, ListItemIcon, ListItemText } from '@mui/material'
 import { NavLink } from 'react-router-dom'
-import { sidebarColors } from '@/theme/tokens'
+import { organicColors, sidebarColors } from '@/theme/tokens'
 import type { SidebarItemProps } from './typings/props'
 
 export function SidebarItem({
@@ -18,39 +18,45 @@ export function SidebarItem({
       onClick={onNavigate}
       sx={{
         borderRadius: 0,
-        minHeight: 48,
+        minHeight: collapsed ? 64 : 48,
+        flexDirection: collapsed ? 'column' : 'row',
+        gap: collapsed ? 0.5 : 0,
         justifyContent: collapsed ? 'center' : 'flex-start',
-        px: collapsed ? 1.5 : 2,
-        color: 'rgba(255,253,249,0.9)',
-        '&:hover': { backgroundColor: 'rgba(255,253,249,0.10)' },
+        px: collapsed ? 0.5 : 2.5,
+        borderLeft: '4px solid transparent',
+        color: 'rgba(255,255,255,0.82)',
+        fontWeight: 600,
+        '&:hover': { backgroundColor: 'rgba(255,255,255,0.08)', color: sidebarColors.onDark },
         '&.active': {
-          backgroundColor: 'rgba(255,253,249,0.16)',
+          backgroundColor: 'rgba(255,255,255,0.10)',
+          borderLeftColor: organicColors.brand.bright,
           color: sidebarColors.onDark,
-          boxShadow: 'inset 0 0 0 1px rgba(255,253,249,0.14)',
-          '& .MuiListItemIcon-root': { color: sidebarColors.onDark }
+          '& .MuiListItemIcon-root': { color: organicColors.brand.line },
+          '& .MuiListItemText-primary': { fontWeight: 800 }
         }
       }}
     >
       <ListItemIcon
-        sx={{ minWidth: collapsed ? 0 : 40, justifyContent: 'center', color: 'inherit' }}
+        sx={{ minWidth: collapsed ? 0 : 40, justifyContent: collapsed ? 'center' : 'flex-start', color: 'inherit' }}
       >
         <Icon aria-hidden="true" />
       </ListItemIcon>
-      {!collapsed && (
-        <ListItemText slotProps={{ primary: { fontSize: '1.0625rem' } }}>{item.label}</ListItemText>
-      )}
+      <ListItemText
+        sx={{ m: 0, textAlign: collapsed ? 'center' : 'left' }}
+        slotProps={{
+          primary: collapsed
+            ? { fontSize: '0.6875rem', fontWeight: 600, lineHeight: 1.15, sx: { overflowWrap: 'anywhere' } }
+            : { fontSize: '1rem', fontWeight: 600 }
+        }}
+      >
+        {item.label}
+      </ListItemText>
     </ListItemButton>
   )
 
   return (
     <ListItem disablePadding>
-      {collapsed ? (
-        <Tooltip title={item.label} placement="right">
-          {button}
-        </Tooltip>
-      ) : (
-        button
-      )}
+      {button}
     </ListItem>
   )
 }

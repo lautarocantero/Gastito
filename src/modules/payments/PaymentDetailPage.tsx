@@ -16,6 +16,7 @@ import LaunchIcon from '@mui/icons-material/Launch'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import { organicColors } from '@/theme/tokens'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
+import { CardDatesLabel } from './components/CardDatesLabel'
 import { formatDueLabel } from '@/utils/formatting/formatDate'
 import { resolveFrequencyLabel } from '@/utils/domain/resolveFrequencyLabel'
 import { isHttpUrl, resolveUrlHostname } from '@/utils/resolveUrlHostname'
@@ -118,6 +119,12 @@ export function PaymentDetailPage(): React.JSX.Element {
               </MenuItem>
             </Menu>
           </Stack>
+
+          {payment.cardDates && (
+            <Box>
+              <CardDatesLabel cardDates={payment.cardDates} />
+            </Box>
+          )}
 
           <Box>
             <Typography variant="body1" color="text.secondary">

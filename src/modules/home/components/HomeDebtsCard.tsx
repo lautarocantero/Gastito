@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Box, Card, IconButton, Stack, Typography } from '@mui/material'
-import RequestQuoteIcon from '@mui/icons-material/RequestQuote'
+import { Box, IconButton, Typography } from '@mui/material'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
-import { Link as RouterLink } from 'react-router-dom'
 import { ROUTES } from '@/router/routes'
-import { organicColors, organicTypography } from '@/theme/tokens'
+import { organicColors } from '@/theme/tokens'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
+import { HomeSection } from './HomeSection'
 import type { HomeDebtsCardProps } from '../typings/props'
 
 const HIDDEN_STORAGE_KEY = 'home-debts-hidden'
@@ -38,86 +37,65 @@ export function HomeDebtsCard({ debts, totalDebt }: HomeDebtsCardProps): React.J
       return !current
     })
   }
+  const largest = Math.max(...debts.map((debt) => debt.amount), 1)
 
   return (
-    <Card
-      sx={{
-        backgroundColor: organicColors.overdue.tint,
-        border: `1px solid ${organicColors.overdue.border}`,
-        px: 2.5,
-        py: 1.5
-      }}
-      elevation={0}
+    <HomeSection
+      id="home-debts-title"
+      title="Deudas"
+      linkTo={ROUTES.DEBTS}
+      linkLabel="Ver deudas"
+      aside={
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
+          <Typography sx={{ fontSize: '1.25rem', fontWeight: 800, color: organicColors.overdue.main, whiteSpace: 'nowrap' }}>
+            {hidden ? '$ ••••••' : formatCurrency(totalDebt)}
+          </Typography>
+          <IconButton size="small" onClick={toggle} aria-label={hidden ? 'Mostrar deudas' : 'Ocultar deudas'}>
+            {hidden ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+          </IconButton>
+        </Box>
+      }
     >
-      <Stack direction="row" alignItems="center" spacing={1.5}>
-        <RequestQuoteIcon sx={{ color: organicColors.overdue.main }} aria-hidden="true" />
-        <Typography
-          component={RouterLink}
-          to={ROUTES.DEBTS}
-          sx={{
-            fontFamily: organicTypography.titleFontFamily,
-            fontSize: '1.125rem',
-            color: organicColors.overdue.main,
-            textDecoration: 'none'
-          }}
-        >
-          Deuda
-        </Typography>
-        <Typography
-          sx={{
-            fontFamily: organicTypography.titleFontFamily,
-            fontSize: '1.125rem',
-            color: organicColors.overdue.main,
-            flexGrow: 1
-          }}
-        >
-          {hidden ? '$ ••••••' : formatCurrency(totalDebt)}
-        </Typography>
-        <IconButton
-          size="small"
-          onClick={toggle}
-          aria-label={hidden ? 'Mostrar deudas' : 'Ocultar deudas'}
-        >
-          {hidden ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
-        </IconButton>
-      </Stack>
       {!hidden && (
-        <Box
-          component="ul"
-          sx={{
-            listStyle: 'none',
-            m: 0,
-            mt: 1,
-            p: 0,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 1
-          }}
-        >
+        <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {debts.map((debt) => (
             <Box
               component="li"
               key={debt.id}
               sx={{
                 display: 'flex',
-                alignItems: 'baseline',
-                gap: 1,
-                px: 1.25,
-                py: 0.5,
-                backgroundColor: organicColors.surface,
-                border: `1px solid ${organicColors.overdue.border}`
+                flexDirection: 'column',
+                gap: 1.25,
+                px: { xs: 2, sm: 3 },
+                py: 2,
+                borderBottom: `1px solid ${organicColors.neutral.border}`
               }}
             >
-              <Typography variant="body2" color="text.secondary">
-                {debt.counterparty} · {debt.name}
-              </Typography>
-              <Typography variant="body2" fontWeight={600} color={organicColors.overdue.main}>
-                {formatCurrency(debt.amount)}
-              </Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1.5 }}>
+                <Box minWidth={0}>
+                  <Typography sx={{ fontSize: '1rem', fontWeight: 600 }}>{debt.name}</Typography>
+                  <Typography sx={{ fontSize: '0.8125rem', color: organicColors.neutral.textSecondary }}>
+                    {debt.counterparty}
+                  </Typography>
+                </Box>
+                <Typography sx={{ fontSize: '1.0625rem', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                  {formatCurrency(debt.amount)}
+                </Typography>
+              </Box>
+              {/* Peso relativo de cada deuda sobre la más grande */}
+              <Box sx={{ height: 8, backgroundColor: '#e9ece9' }}>
+                <Box
+                  sx={{
+                    height: '100%',
+                    width: `${Math.max(4, (debt.amount / largest) * 100)}%`,
+                    backgroundColor: organicColors.overdue.main
+                  }}
+                />
+              </Box>
             </Box>
           ))}
         </Box>
       )}
-    </Card>
+    </HomeSection>
   )
 }

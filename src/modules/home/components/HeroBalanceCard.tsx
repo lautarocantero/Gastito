@@ -1,181 +1,173 @@
-import { Box, Card, Chip, Stack, Typography } from '@mui/material'
-import Grid from '@mui/material/Grid2'
-import EventBusyIcon from '@mui/icons-material/EventBusy'
-import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import { Link as RouterLink } from 'react-router-dom'
-import { ROUTES } from '@/router/routes'
+import { useState } from 'react'
+import { Box, Button, Typography } from '@mui/material'
+import VisibilityIcon from '@mui/icons-material/Visibility'
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { organicColors, organicTypography } from '@/theme/tokens'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
-import { resolveAccountTypeColor } from '@/utils/domain/resolveAccountTypeColor'
+import { AccountType } from '@/typings/domain/enums'
+import { BalanceChart } from './BalanceChart'
 import type { HeroBalanceCardProps } from '../typings/props'
+
+const HIDDEN_STORAGE_KEY = 'home-balance-hidden'
+const MASK = '$ ••••••'
+const ACCOUNT_DOT: Record<AccountType, string> = {
+  [AccountType.BANK]: '#f2a35f',
+  [AccountType.CASH]: '#4fbf7e',
+  [AccountType.CREDIT_CARD]: '#5fc2f2'
+}
+
+function readHidden(): boolean {
+  try {
+    return window.localStorage.getItem(HIDDEN_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 export function HeroBalanceCard({
   totalAvailable,
   accounts,
-  pendingTotal,
-  pendingCount,
-  remainingAfterPayments,
-  debtsSlot
+  balanceSeries,
+  todayDay,
+  daysInMonth,
+  projectedEndBalance
 }: HeroBalanceCardProps): React.JSX.Element {
-  const isRemainingPositive = remainingAfterPayments >= 0
+  const [hidden, setHidden] = useState(readHidden)
+  const money = (value: number): string => (hidden ? MASK : formatCurrency(value))
+  const toggle = (): void =>
+    setHidden((current) => {
+      try {
+        window.localStorage.setItem(HIDDEN_STORAGE_KEY, current ? '0' : '1')
+      } catch {
+        // preferencia de este dispositivo
+      }
+      return !current
+    })
+
+  const visibleAccounts = accounts.filter((account) => account.type !== AccountType.CREDIT_CARD)
+  const startBalance = balanceSeries[0]?.balance ?? totalAvailable
+  const deltaVsStart = totalAvailable - startBalance
 
   return (
-    <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
-      <Grid size={{ xs: 12, md: 7 }}>
-        <Card
+    <Box
+      component="section"
+      aria-label="Saldo disponible"
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: organicColors.brand.deep,
+        color: '#ffffff'
+      }}
+    >
+      <Box sx={{ px: { xs: 2.5, sm: 4 }, pt: { xs: 2.5, sm: 4 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+          <Typography sx={{ fontSize: '1rem', fontWeight: 600 }}>Tenés disponible hoy</Typography>
+          <Button
+            onClick={toggle}
+            startIcon={hidden ? <VisibilityOffIcon /> : <VisibilityIcon />}
+            sx={{
+              minHeight: 40,
+              px: 1.5,
+              fontSize: '0.8125rem',
+              color: '#ffffff',
+              border: '2px solid rgba(255,255,255,0.28)',
+              '&:hover': { borderColor: '#ffffff', backgroundColor: 'rgba(255,255,255,0.06)' }
+            }}
+          >
+            {hidden ? 'Mostrar' : 'Ocultar'}
+          </Button>
+        </Box>
+        <Typography
+          component="p"
           sx={{
-            background: `linear-gradient(135deg, ${organicColors.orange.main} 0%, ${organicColors.orange.main} 55%, ${organicColors.orange.dark} 100%)`,
-            color: '#fffdf9',
-            p: { xs: 2.5, sm: 4 },
-            height: '100%'
+            fontFamily: organicTypography.titleFontFamily,
+            fontSize: { xs: '2.5rem', sm: '3.25rem', md: '4.25rem' },
+            letterSpacing: '-0.035em',
+            lineHeight: 1,
+            mt: 0.75,
+            overflowWrap: 'anywhere'
           }}
-          elevation={0}
         >
-          <Typography variant="body1" sx={{ opacity: 0.92 }}>
-            Tenés disponible hoy
-          </Typography>
-          <Typography
-            component="p"
+          {money(totalAvailable)}
+        </Typography>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, mt: 1.5 }}>
+          <Box
+            component="span"
             sx={{
-              fontFamily: organicTypography.titleFontFamily,
-              fontWeight: 400,
-              lineHeight: 1.05,
-              fontSize: { xs: '2.25rem', sm: '2.75rem', md: '3.5rem' },
-              overflowWrap: 'anywhere'
+              px: 1.25,
+              py: 0.5,
+              fontSize: '0.875rem',
+              fontWeight: 800,
+              backgroundColor: deltaVsStart >= 0 ? organicColors.brand.bright : '#e2553a',
+              color: '#ffffff'
             }}
           >
-            {formatCurrency(totalAvailable)}
+            {deltaVsStart >= 0 ? '+' : '−'} {money(Math.abs(deltaVsStart))}
+          </Box>
+          <Typography component="span" sx={{ fontSize: '0.875rem', color: '#d4e6da' }}>
+            desde el 1 del mes · a fin de mes: <strong>{money(projectedEndBalance)}</strong>
           </Typography>
-          <Typography variant="body1" sx={{ opacity: 0.9, mb: 2, maxWidth: 640 }}>
-            Esto es la plata que podés usar ahora, sumando todas tus cuentas y el efectivo.
-          </Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            {accounts.map((account) => {
-              const typeColor = resolveAccountTypeColor(account.type)
-              const hasMoney = account.balance > 0
-              return (
-                <Chip
-                  key={account.id}
-                  label={`${account.name} · ${formatCurrency(account.balance)}`}
-                  sx={{
-                    backgroundColor: typeColor.dark,
-                    color: '#ffffff',
-                    opacity: hasMoney ? 1 : 0.5
-                  }}
-                />
-              )
-            })}
-          </Stack>
-        </Card>
-      </Grid>
-      <Grid size={{ xs: 12, md: 5 }}>
-        <Stack spacing={3} height="100%">
-          <Card
-            component={RouterLink}
-            to={ROUTES.PAYMENTS}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: { xs: 1.5, sm: 2.25 },
-              backgroundColor: organicColors.orange.tint,
-              p: { xs: 2, sm: 3 },
-              flex: 1,
-              textDecoration: 'none',
-              color: 'inherit',
-              '&:hover': { filter: 'brightness(0.98)' }
-            }}
-            elevation={0}
-          >
+        </Box>
+      </Box>
+
+      <Box sx={{ px: { xs: 2.5, sm: 4 }, mt: 2.5 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2.5, fontSize: '0.8125rem', color: '#d4e6da', mb: 1 }}>
+          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="span" sx={{ width: 18, height: 3, backgroundColor: organicColors.brand.line }} />
+            Saldo real
+          </Box>
+          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box
+              component="span"
+              sx={{ width: 18, borderTop: `3px dashed ${organicColors.brand.line}`, opacity: 0.75 }}
+            />
+            Proyección con tus pagos
+          </Box>
+        </Box>
+        <BalanceChart
+          series={balanceSeries}
+          todayDay={todayDay}
+          daysInMonth={daysInMonth}
+          hidden={hidden}
+        />
+      </Box>
+
+      {visibleAccounts.length > 0 && (
+        <Box
+          component="ul"
+          sx={{
+            listStyle: 'none',
+            m: 0,
+            p: 0,
+            mt: 'auto',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            borderTop: '2px solid rgba(255,255,255,0.14)'
+          }}
+        >
+          {visibleAccounts.map((account) => (
+            <Box
+              component="li"
+              key={account.id}
               sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: { xs: 44, sm: 56 },
-                height: { xs: 44, sm: 56 },
-                flexShrink: 0,
-                backgroundColor: '#fadfc9',
-                color: organicColors.orange.dark
+                px: { xs: 2.5, sm: 4 },
+                py: 1.75,
+                borderRight: '1px solid rgba(255,255,255,0.14)',
+                opacity: account.balance > 0 ? 1 : 0.55
               }}
             >
-              <EventBusyIcon />
-            </Box>
-            <Box flexGrow={1} minWidth={0}>
-              <Typography variant="body1" color="text.secondary">
-                Te falta pagar este mes
-              </Typography>
-              <Typography
-                component="p"
-                sx={{
-                  fontFamily: organicTypography.titleFontFamily,
-                  fontSize: { xs: '1.5rem', sm: '1.875rem' },
-                  overflowWrap: 'anywhere',
-                  color: organicColors.orange.dark
-                }}
-              >
-                {formatCurrency(pendingTotal)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {pendingCount} {pendingCount === 1 ? 'pago pendiente' : 'pagos pendientes'}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.8125rem', color: '#d4e6da' }}>
+                <Box component="span" sx={{ width: 8, height: 8, flexShrink: 0, backgroundColor: ACCOUNT_DOT[account.type] }} />
+                {account.name}
+              </Box>
+              <Typography sx={{ fontSize: '1.125rem', fontWeight: 800, color: '#ffffff' }}>
+                {money(account.balance)}
               </Typography>
             </Box>
-            <ChevronRightIcon sx={{ color: organicColors.neutral.textSecondary }} />
-          </Card>
-          <Card
-            component={RouterLink}
-            to={ROUTES.PROJECTION}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: { xs: 1.5, sm: 2.25 },
-              backgroundColor: organicColors.sage.tint,
-              p: { xs: 2, sm: 3 },
-              flex: 1,
-              textDecoration: 'none',
-              color: 'inherit',
-              '&:hover': { filter: 'brightness(0.98)' }
-            }}
-            elevation={0}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: { xs: 44, sm: 56 },
-                height: { xs: 44, sm: 56 },
-                flexShrink: 0,
-                backgroundColor: '#dff0c8',
-                color: organicColors.sage.dark
-              }}
-            >
-              <AccountBalanceWalletIcon />
-            </Box>
-            <Box flexGrow={1} minWidth={0}>
-              <Typography variant="body1" color="text.secondary">
-                Si pagás todo, te queda
-              </Typography>
-              <Typography
-                component="p"
-                sx={{
-                  fontFamily: organicTypography.titleFontFamily,
-                  fontSize: { xs: '1.5rem', sm: '1.875rem' },
-                  overflowWrap: 'anywhere',
-                  color: organicColors.sage.dark
-                }}
-              >
-                {formatCurrency(remainingAfterPayments)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {isRemainingPositive ? 'A favor, sin deudas' : 'Vas a necesitar más plata'}
-              </Typography>
-            </Box>
-            <ChevronRightIcon sx={{ color: organicColors.neutral.textSecondary }} />
-          </Card>
-        </Stack>
-      </Grid>
-      {debtsSlot && <Grid size={12}>{debtsSlot}</Grid>}
-    </Grid>
+          ))}
+        </Box>
+      )}
+    </Box>
   )
 }

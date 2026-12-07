@@ -71,7 +71,7 @@ export function NotificationsBell(): React.JSX.Element {
       <IconButton
         aria-label={t('notifications.title')}
         onClick={(event) => setAnchor(event.currentTarget)}
-        sx={{ color: organicColors.orange.dark }}
+        sx={{ color: organicColors.brand.main, border: 0, '&:hover': { backgroundColor: organicColors.brand.tint } }}
       >
         <Badge badgeContent={unreadCount} color="error">
           <NotificationsIcon />

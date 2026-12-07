@@ -1,65 +1,81 @@
-import { Box, Card, Stack, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
+import SouthWestIcon from '@mui/icons-material/SouthWest'
+import NorthEastIcon from '@mui/icons-material/NorthEast'
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import { MovementType } from '@/typings/domain/enums'
-import { organicColors, organicTypography } from '@/theme/tokens'
+import { organicColors } from '@/theme/tokens'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
 import type { RecentMovementsListProps } from '../typings/props'
 
-function getMovementColor(type: MovementType): string {
+function resolveMovementLook(type: MovementType): {
+  Icon: typeof SwapHorizIcon
+  bg: string
+  fg: string
+  sign: string
+} {
   if (type === MovementType.INCOME) {
-    return organicColors.sage.main
+    return { Icon: SouthWestIcon, bg: organicColors.brand.tint, fg: organicColors.brand.main, sign: '+ ' }
   }
   if (type === MovementType.EXPENSE) {
-    return organicColors.orange.main
+    return { Icon: NorthEastIcon, bg: organicColors.orange.tint, fg: organicColors.ink.main, sign: '− ' }
   }
-  return organicColors.neutral.textSecondary
-}
-
-function getSignedAmountLabel(type: MovementType, amount: number): string {
-  const sign = type === MovementType.INCOME ? '+' : type === MovementType.EXPENSE ? '−' : ''
-  return `${sign} ${formatCurrency(Math.abs(amount))}`
+  return { Icon: SwapHorizIcon, bg: organicColors.blue.tint, fg: organicColors.blue.dark, sign: '' }
 }
 
 export function RecentMovementsList({ movements }: RecentMovementsListProps): React.JSX.Element {
   if (movements.length === 0) {
     return (
-      <Typography variant="body1" color="text.secondary">
+      <Typography sx={{ px: { xs: 2, sm: 3 }, py: 3, color: organicColors.neutral.textSecondary }}>
         Todavía no anotaste ningún movimiento.
       </Typography>
     )
   }
 
   return (
-    <Stack spacing={2} component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-      {movements.map(({ movement, accountName }) => (
-        <Card key={movement.id} component="li" sx={{ p: 2 }} elevation={0}>
-          <Stack direction="row" alignItems="center" spacing={2}>
+    <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+      {movements.map(({ movement, accountName }) => {
+        const { Icon, bg, fg, sign } = resolveMovementLook(movement.type)
+        return (
+          <Box
+            component="li"
+            key={movement.id}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: '44px minmax(0, 1fr) auto',
+              alignItems: 'center',
+              columnGap: 1.75,
+              px: { xs: 2, sm: 3 },
+              py: 1.75,
+              borderBottom: `1px solid ${organicColors.neutral.border}`
+            }}
+          >
             <Box
-              width={12}
-              height={12}
-              borderRadius="50%"
-              bgcolor={getMovementColor(movement.type)}
               aria-hidden="true"
-            />
-            <Box flexGrow={1} minWidth={0} sx={{ overflowWrap: 'anywhere' }}>
-              <Typography variant="body1">{movement.note ?? accountName}</Typography>
-              <Typography variant="body2" color="text.secondary">
+              sx={{
+                width: 44,
+                height: 44,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: bg,
+                color: fg
+              }}
+            >
+              <Icon sx={{ fontSize: 20 }} />
+            </Box>
+            <Box minWidth={0} sx={{ overflowWrap: 'anywhere' }}>
+              <Typography sx={{ fontSize: '1rem', fontWeight: 600 }}>{movement.note ?? accountName}</Typography>
+              <Typography sx={{ fontSize: '0.8125rem', color: organicColors.neutral.textSecondary }}>
                 {accountName} · {movement.date}
               </Typography>
             </Box>
-            <Typography
-              component="p"
-              sx={{
-                fontFamily: organicTypography.titleFontFamily,
-                fontSize: '1.1875rem',
-                whiteSpace: 'nowrap',
-                color: getMovementColor(movement.type)
-              }}
-            >
-              {getSignedAmountLabel(movement.type, movement.amount)}
+            <Typography sx={{ fontSize: '1.0625rem', fontWeight: 800, whiteSpace: 'nowrap', color: fg }}>
+              {sign}
+              {formatCurrency(Math.abs(movement.amount))}
             </Typography>
-          </Stack>
-        </Card>
-      ))}
-    </Stack>
+          </Box>
+        )
+      })}
+    </Box>
   )
 }

@@ -7,11 +7,23 @@ import { useT } from '@/i18n'
 import { NotificationsBell } from '@/components/shared/NotificationsBell'
 import { SyncStatusIndicator } from '@/components/shared/SyncStatusIndicator'
 import { useResponsive } from '@/hooks/shared/useResponsive'
-import twigPattern from '@/assets/images/twig-pattern.png'
 import movementLogo from '@/assets/images/movement_logo.png'
 import { useTodayLabel } from './useTodayLabel'
 import { useScreenTitle } from './useScreenTitle'
 import type { AppHeaderProps } from './typings/props'
+
+const SQUARE_BUTTON = {
+  color: organicColors.ink.main,
+  border: `2px solid ${organicColors.neutral.border}`,
+  width: 44,
+  height: 44,
+  minWidth: 44,
+  minHeight: 44,
+  '&:hover': {
+    backgroundColor: organicColors.brand.tint,
+    borderColor: organicColors.brand.line
+  }
+} as const
 
 export function AppHeader({ onOpenQuickAdd, navigation }: AppHeaderProps): React.JSX.Element {
   const t = useT()
@@ -27,29 +39,16 @@ export function AppHeader({ onOpenQuickAdd, navigation }: AppHeaderProps): React
       elevation={0}
       sx={{
         position: 'relative',
-        overflow: 'hidden',
         background: headerColors.gradient,
-        color: organicColors.orange.dark,
-        borderBottom: `1px solid ${organicColors.neutral.border}`,
+        color: organicColors.ink.main,
+        borderBottom: `2px solid ${organicColors.neutral.border}`,
         paddingTop: organicLayout.safeArea.top,
         paddingRight: organicLayout.safeArea.right
       }}
     >
-      <Box
-        aria-hidden="true"
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          backgroundImage: `url(${twigPattern})`,
-          backgroundSize: 360,
-          backgroundRepeat: 'repeat',
-          filter: 'grayscale(1) sepia(1) saturate(2.4) hue-rotate(340deg) brightness(1.05)',
-          mixBlendMode: 'multiply',
-          opacity: headerColors.patternOpacity,
-          pointerEvents: 'none'
-        }}
-      />
-      <Toolbar sx={{ gap: { xs: 0.5, sm: 2 }, position: 'relative', px: { xs: 1, sm: 3 } }}>
+      <Toolbar
+        sx={{ gap: { xs: 1, sm: 1.5 }, px: { xs: 1.5, sm: 3, md: 4 }, minHeight: { xs: 64, sm: 80 } }}
+      >
         {navigation && (
           <IconButton
             aria-label={t('layout.openMenu')}
@@ -57,40 +56,42 @@ export function AppHeader({ onOpenQuickAdd, navigation }: AppHeaderProps): React
             aria-expanded={navigation.isOpen}
             aria-haspopup="true"
             onClick={navigation.onOpen}
-            sx={{ color: organicColors.orange.dark }}
+            sx={SQUARE_BUTTON}
           >
             <MenuIcon />
           </IconButton>
         )}
         {parentPath && (
-          <IconButton
-            aria-label={t('layout.back')}
-            onClick={() => navigate(parentPath)}
-            sx={{ color: organicColors.orange.dark }}
-          >
+          <IconButton aria-label={t('layout.back')} onClick={() => navigate(parentPath)} sx={SQUARE_BUTTON}>
             <ArrowBackIcon />
           </IconButton>
         )}
-        <Box flexGrow={1} minWidth={0}>
+        <Box flexGrow={1} minWidth={0} sx={{ pl: { xs: 0.5, sm: 0 } }}>
           {/* La fecha es secundaria: en teléfonos se oculta para dejarle lugar al título. */}
           <Typography
-            variant="body2"
-            color="text.secondary"
             noWrap
-            sx={{ display: { xs: 'none', sm: 'block' } }}
+            sx={{
+              display: { xs: 'none', sm: 'block' },
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: organicColors.neutral.textSecondary
+            }}
           >
             {todayLabel}
           </Typography>
           <Typography
-            variant="h5"
             component="h1"
             noWrap
             title={title}
-            sx={(theme) => ({
+            sx={{
               fontFamily: organicTypography.titleFontFamily,
-              color: organicColors.orange.dark,
-              [theme.breakpoints.down('sm')]: { fontSize: '1.125rem' }
-            })}
+              fontSize: { xs: '1.25rem', sm: '1.75rem' },
+              letterSpacing: '-0.02em',
+              lineHeight: 1.15,
+              color: organicColors.ink.main
+            }}
           >
             {title}
           </Typography>
@@ -99,24 +100,19 @@ export function AppHeader({ onOpenQuickAdd, navigation }: AppHeaderProps): React
         <NotificationsBell />
         <Box
           aria-hidden="true"
-          sx={{
-            display: { xs: 'none', sm: 'block' },
-            width: '1px',
-            height: 34,
-            flexShrink: 0,
-            backgroundColor: organicColors.neutral.border
-          }}
+          sx={{ display: { xs: 'none', sm: 'block' }, width: 2, height: 34, flexShrink: 0, backgroundColor: organicColors.neutral.border }}
         />
         <IconButton
           aria-label={t('layout.newMovement')}
           title={t('layout.newMovement')}
           onClick={onOpenQuickAdd}
           sx={{
-            width: 46,
-            height: 46,
+            width: 48,
+            height: 48,
             p: 0,
             flexShrink: 0,
             overflow: 'hidden',
+            borderRadius: '50%',
             '&:hover': { filter: 'brightness(1.08)' }
           }}
         >
@@ -124,13 +120,7 @@ export function AppHeader({ onOpenQuickAdd, navigation }: AppHeaderProps): React
             component="img"
             src={movementLogo}
             alt=""
-            sx={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              borderRadius: '50%',
-              display: 'block'
-            }}
+            sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scale(1.2)', display: 'block' }}
           />
         </IconButton>
       </Toolbar>

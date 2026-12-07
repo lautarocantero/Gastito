@@ -1,4 +1,4 @@
-import { Box, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
 import Grid from '@mui/material/Grid2'
 import { Controller } from 'react-hook-form'
 import { AccountType, Currency, OwnerType } from '@/typings/domain/enums'
@@ -202,6 +202,23 @@ export function AccountFormFields({
                   {...register('dueDay', { setValueAs: parseAmountInput })}
                   error={Boolean(errors.dueDay)}
                   helperText={errors.dueDay?.message && t(errors.dueDay.message)}
+                />
+              </Grid>
+              <Grid size={12}>
+                <Controller
+                  name="closingDayStartsNextCycle"
+                  control={control}
+                  render={({ field }) => (
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={Boolean(field.value)}
+                          onChange={(event) => field.onChange(event.target.checked)}
+                        />
+                      }
+                      label={t('accounts.form.closingDayNextCycle')}
+                    />
+                  )}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>

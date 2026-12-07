@@ -101,7 +101,7 @@ export function AppLayout(): React.JSX.Element {
           minHeight={0}
           overflow="auto"
           sx={{
-            backgroundColor: organicColors.surface,
+            backgroundColor: organicColors.background,
             // Padding responsive (16 / 24 / 32px) + márgenes seguros de iOS. Debajo de `md`
             // el sidebar es un drawer, así que el borde izquierdo también lo toca el main.
             ...MAIN_PADDING

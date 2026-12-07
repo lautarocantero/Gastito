@@ -15,6 +15,7 @@ import { useMarkPaymentAsPaid } from '../hooks/useMarkPaymentAsPaid'
 import { useCancelPayment } from '../hooks/useCancelPayment'
 import type { PaymentTableRowProps } from '../typings/props'
 import { useT } from '@/i18n'
+import { CardDatesLabel } from './CardDatesLabel'
 
 export function PaymentTableRow({
   entry,
@@ -45,7 +46,13 @@ export function PaymentTableRow({
     >
       {!hiddenColumns.has('date') && (
         <TableCell sx={{ whiteSpace: 'nowrap' }}>
-          {day} {month}
+          {entry.cardDates ? (
+            <CardDatesLabel cardDates={entry.cardDates} />
+          ) : (
+            <>
+              {day} {month}
+            </>
+          )}
         </TableCell>
       )}
       {!hiddenColumns.has('title') && (
@@ -66,7 +73,13 @@ export function PaymentTableRow({
       {!hiddenColumns.has('status') && (
         <TableCell>
           <Chip
-            label={isPaid ? t('payments.status.paid') : t('payments.status.pending')}
+            label={
+              isPaid
+                ? t('payments.status.paid')
+                : entry.origin === 'movement' && entry.isOverdue
+                  ? t('format.overdue')
+                  : t('payments.status.pending')
+            }
             size="small"
             sx={
               isPaid
