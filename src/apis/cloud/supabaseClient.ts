@@ -39,6 +39,39 @@ export function isCloudConfigured(): boolean {
 
 let client: CloudClient | null = null
 
+const LOCK_ACQUIRE_TIMEOUT_MS = 5000
+
+/**
+ * Lock de sesión de supabase-js con tope de espera. El de fábrica espera sin límite: en
+ * celulares (pestañas congeladas, PWA) un lock huérfano deja `getSession` colgado y la app
+ * queda en el skeleton para siempre. Si no se consigue a tiempo, se sigue sin lock.
+ */
+async function sessionLock<R>(
+  name: string,
+  _acquireTimeout: number,
+  fn: () => Promise<R>
+): Promise<R> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+  if (!locks) return fn()
+  const abortController = new AbortController()
+  const timer = setTimeout(() => abortController.abort(), LOCK_ACQUIRE_TIMEOUT_MS)
+  try {
+    return await locks.request(
+      name,
+      { mode: 'exclusive', signal: abortController.signal },
+      async () => {
+        clearTimeout(timer)
+        return fn()
+      }
+    )
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return fn()
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export function getSupabase(): CloudClient {
   if (client) return client
   const config = readSupabaseConfig()
@@ -50,7 +83,8 @@ export function getSupabase(): CloudClient {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
-      storageKey: 'gastito.auth'
+      storageKey: 'gastito.auth',
+      lock: sessionLock
     }
   })
   return client

@@ -12,7 +12,12 @@ import {
   downloadRemoteVault,
   commitKnownVaultVersion
 } from '@/apis/vaultApi'
-import { AppError, InvalidHouseholdKeyError, VaultConflictError } from '@/apis/cloud/errors'
+import {
+  AppError,
+  CloudRequestError,
+  InvalidHouseholdKeyError,
+  VaultConflictError
+} from '@/apis/cloud/errors'
 import { t } from '@/i18n'
 import { vaultFileSchema } from '@/validation/vaultFileSchema'
 import type { VaultFile } from '@/typings/domain/types'
@@ -120,8 +125,27 @@ function closeVaultSession(dispatch: AppDispatch): void {
 // "ya existe" aunque el primero haya salido bien).
 let isCreatingVault = false
 
+const VAULT_CHECK_TIMEOUT_MS = 15000
+
+/** Que una consulta colgada termine en error (con "Reintentar") y no en un skeleton eterno. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new CloudRequestError(true)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error)
+      }
+    )
+  })
+}
+
 export const checkVaultExistsThunk = thunkTypes('vault/checkExists', async () => {
-  return vaultExists()
+  return withTimeout(vaultExists(), VAULT_CHECK_TIMEOUT_MS)
 })
 
 /*
