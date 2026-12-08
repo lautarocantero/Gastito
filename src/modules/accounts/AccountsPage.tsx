@@ -7,6 +7,7 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import { AccountType } from '@/typings/domain/enums'
 import { organicColors, organicTypography, sidebarColors } from '@/theme/tokens'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
+import { describeUsdInTotal } from '@/utils/formatting/describeUsdInTotal'
 import type { Account } from '@/typings/domain/types'
 import type { AccountView } from './typings/types'
 import twigPattern from '@/assets/images/twig-pattern.png'
@@ -20,7 +21,7 @@ import { useT } from '@/i18n'
 
 export function AccountsPage(): React.JSX.Element {
   const t = useT()
-  const { totalAvailable, totalCreditAvailable, accountViews } = useAccountsData()
+  const { totalAvailable, usdBalance, usdRate, totalCreditAvailable, accountViews } = useAccountsData()
   const reorderAccounts = useReorderAccounts()
   const [isAddAccountOpen, setIsAddAccountOpen] = useState(false)
   const [editingAccount, setEditingAccount] = useState<Account | null>(null)
@@ -84,6 +85,11 @@ export function AccountsPage(): React.JSX.Element {
             >
               {formatCurrency(totalAvailable)}
             </Typography>
+            {describeUsdInTotal(usdBalance, usdRate) && (
+              <Typography variant="caption" color="text.secondary">
+                {describeUsdInTotal(usdBalance, usdRate)}
+              </Typography>
+            )}
           </Box>
           <Box flexGrow={1} minWidth={0}>
             <Typography variant="body2" color="text.secondary">

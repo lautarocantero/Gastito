@@ -5,12 +5,17 @@
  * capturas del banco.
  *
  * Uso (en TU terminal, con la app cerrada en el navegador):
- *   node scripts/import-to-cloud.mjs ruta/a/datos.json
+ *   npm run importar                       (lee scripts/import-data.json)
+ *   npm run importar -- ruta/a/datos.json  (otro archivo; --yes no pide confirmación; --dry-run solo muestra)
  *
- * El formato del JSON está en `scripts/import-data.example.json`. No commitees tu archivo de
+ * Credenciales: poné GASTITO_EMAIL, GASTITO_PASSWORD y GASTITO_HOUSEHOLD_KEY en `.env.local`
+ * (está en .gitignore) y no las pregunta. Lo que falte lo pide en la terminal.
+ *
+ * Para el uso diario alcanza un JSON con solo `batch` y `movements`: en `account`/`toAccount` va
+ * parte del nombre de una cuenta que ya existe (ej. "lemon", "galicia"). El formato completo está en `scripts/import-data.example.json`. No commitees tu archivo de
  * datos: tiene tus finanzas (`import-data*.json` está en .gitignore salvo el ejemplo).
  *
- * Te pide email, contraseña de la cuenta y clave del hogar acá mismo: no se guardan ni se mandan
+ * Sin credenciales en `.env.local`, las pide acá mismo: no se guardan ni se mandan
  * a ningún lado salvo el login a tu Supabase. Los datos se descifran en tu PC, se agregan y se
  * vuelven a subir cifrados (mismo formato que la app). Antes de guardar muestra todo lo que va
  * a agregar, pide confirmación y deja un respaldo del vault anterior que se puede importar
@@ -25,6 +30,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const ACCOUNT_TYPES = ['BANK', 'CASH', 'CREDIT_CARD']
+const MOVEMENT_TYPES = ['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT']
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const KEY = /^[a-z0-9-]+$/
 
@@ -73,6 +79,9 @@ export function validateImportData(data) {
     if (!isText(account.name)) fail(where, 'falta "name"')
     if (!ACCOUNT_TYPES.includes(account.type)) fail(where, `"type" tiene que ser ${ACCOUNT_TYPES.join(', ')}`)
     if (account.balance !== undefined && !isNumber(account.balance)) fail(where, '"balance" tiene que ser un número')
+    if (account.currency !== undefined && !['ARS', 'USD'].includes(account.currency)) fail(where, '"currency" ARS o USD')
+    if (account.setBalance !== undefined && typeof account.setBalance !== 'boolean') fail(where, '"setBalance" true o false')
+    if (account.setBalance && !isNumber(account.balance)) fail(where, '"setBalance" necesita "balance"')
     for (const field of ['closingDay', 'dueDay']) {
       const day = account[field]
       if (day !== undefined && !(Number.isInteger(day) && day >= 1 && day <= 31)) fail(where, `"${field}" entre 1 y 31`)
@@ -88,10 +97,14 @@ export function validateImportData(data) {
 
   for (const [index, movement] of (data.movements ?? []).entries()) {
     const where = `movements[${index}]`
-    if (!accountKeys.has(movement.account)) fail(where, `"account" tiene que ser una key de accounts`)
+    if (!isText(movement.account)) fail(where, '"account" obligatorio (key de accounts o parte del nombre de una cuenta existente)')
     if (!DATE.test(movement.date ?? '')) fail(where, '"date" en formato AAAA-MM-DD')
     if (!isNumber(movement.amount) || movement.amount <= 0) fail(where, '"amount" positivo')
-    if (movement.type !== undefined && !['EXPENSE', 'INCOME'].includes(movement.type)) fail(where, '"type" EXPENSE o INCOME')
+    if (movement.type !== undefined && !MOVEMENT_TYPES.includes(movement.type)) fail(where, `"type" ${MOVEMENT_TYPES.join(', ')}`)
+    if (['TRANSFER', 'CARD_PAYMENT'].includes(movement.type)) {
+      if (!isText(movement.toAccount)) fail(where, '"toAccount" obligatorio (destino, o desde dónde se paga la tarjeta)')
+      else if (movement.toAccount === movement.account) fail(where, '"toAccount" no puede ser igual a "account"')
+    }
     if (movement.currency !== undefined && !['ARS', 'USD'].includes(movement.currency)) fail(where, '"currency" ARS o USD')
     if (!isText(movement.note)) fail(where, 'falta "note"')
     if (movement.payment !== undefined && !paymentKeys.has(movement.payment)) fail(where, '"payment" tiene que ser una key de payments')
@@ -99,7 +112,7 @@ export function validateImportData(data) {
 
   for (const [index, payment] of (data.payments ?? []).entries()) {
     const where = `payments[${index}]`
-    if (!accountKeys.has(payment.account)) fail(where, `"account" tiene que ser una key de accounts`)
+    if (!isText(payment.account)) fail(where, '"account" obligatorio (key de accounts o parte del nombre de una cuenta existente)')
     if (!isText(payment.concept) || !isText(payment.entity)) fail(where, 'faltan "concept" o "entity"')
     if (!isNumber(payment.amount) || payment.amount <= 0) fail(where, '"amount" positivo')
     if (!DATE.test(payment.dueDate ?? '')) fail(where, '"dueDate" en formato AAAA-MM-DD')
@@ -161,17 +174,24 @@ export function applyImport(vault, data) {
     return category.id
   }
 
-  // Cuentas: por id del lote, o una existente del mismo tipo cuyo nombre coincida con `match`.
+  // Cuentas: por id del lote, o una existente del mismo tipo y moneda cuyo nombre coincida con `match`.
   const accounts = new Map()
   for (const item of data.accounts ?? []) {
     const pattern = item.match ? new RegExp(item.match, 'i') : null
     let account =
       vault.accounts.find((existing) => existing.id === ID('account', item.key)) ??
       (pattern
-        ? vault.accounts.find((existing) => existing.type === item.type && pattern.test(normalize(existing.name)))
+        ? vault.accounts.find((existing) => existing.type === item.type && (existing.currency ?? 'ARS') === (item.currency ?? 'ARS') && pattern.test(normalize(existing.name)))
         : undefined)
     if (account) {
-      report.skipped.push(`Cuenta: uso la que ya existe, "${account.name}" (no toco su saldo)`)
+      if (item.setBalance && account.balance === item.balance) {
+        report.skipped.push(`Saldo de "${account.name}" ya es ${formatMoney(item.balance, account.currency)}`)
+      } else if (item.setBalance) {
+        report.added.push(`Saldo de "${account.name}": ${formatMoney(account.balance, account.currency)} → ${formatMoney(item.balance, account.currency)}`)
+        account.balance = item.balance
+      } else {
+        report.skipped.push(`Cuenta: uso la que ya existe, "${account.name}" (no toco su saldo)`)
+      }
       if (item.type === 'CREDIT_CARD') {
         if (!account.closingDay && item.closingDay) account.closingDay = item.closingDay
         if (!account.dueDay && item.dueDay) account.dueDay = item.dueDay
@@ -183,7 +203,7 @@ export function applyImport(vault, data) {
         type: item.type,
         ownerType: 'HOUSEHOLD',
         balance: item.type === 'CREDIT_CARD' ? 0 : (item.balance ?? 0),
-        currency: 'ARS',
+        currency: item.currency ?? 'ARS',
         ...(item.type === 'CREDIT_CARD'
           ? { usedAmount: 0, closingDay: item.closingDay, dueDay: item.dueDay }
           : {})
@@ -192,12 +212,27 @@ export function applyImport(vault, data) {
       const detail =
         item.type === 'CREDIT_CARD'
           ? item.closingDay
-            ? ` (cierra el ${item.closingDay}, vence el ${item.dueDay})`
+            ? ` (cierra el ${item.closingDay}${item.dueDay ? `, vence el ${item.dueDay}` : ''})`
             : ''
-          : ` con saldo $${formatArs(account.balance)}`
+          : ` con saldo ${formatMoney(account.balance, account.currency)}`
       report.added.push(`Cuenta "${item.name}"${detail}`)
     }
     accounts.set(item.key, account)
+  }
+
+  // Una cuenta se puede nombrar por su key del archivo o por parte del nombre de una cuenta que
+  // ya existe en el vault (ej. "galicia"). Si es ambigua o no existe, se corta antes de guardar.
+  const findAccount = (ref) => {
+    if (accounts.has(ref)) return accounts.get(ref)
+    const wanted = normalize(ref)
+    const found = vault.accounts.filter((existing) => existing.id === ref || normalize(existing.name).includes(wanted))
+    if (found.length === 1) return found[0]
+    const names = found.map((existing) => `"${existing.name}" (${existing.currency ?? 'ARS'})`).join(', ')
+    throw new Error(
+      found.length === 0
+        ? `No encontré ninguna cuenta que coincida con "${ref}". Cuentas: ${vault.accounts.map((a) => a.name).join(', ')}`
+        : `"${ref}" coincide con varias cuentas: ${names}. Usá un nombre más específico.`
+    )
   }
 
   // Pagos (antes que los movimientos: los movimientos pueden referenciarlos).
@@ -207,7 +242,7 @@ export function applyImport(vault, data) {
       report.skipped.push(`Pago "${item.concept}" (ya estaba)`)
       continue
     }
-    const account = accounts.get(item.account)
+    const account = findAccount(item.account)
     const recurring = item.recurring ?? true
     vault.payments.push({
       id,
@@ -229,7 +264,7 @@ export function applyImport(vault, data) {
   }
 
   // Movimientos: se marcan como importados. En una tarjeta, el monto usado suma los consumos
-  // nuevos en pesos. En una cuenta no se toca el saldo: el `balance` del archivo ya es el saldo
+  // nuevos en pesos y un pago de tarjeta lo baja. En una cuenta no se toca el saldo: el `balance` del archivo ya es el saldo
   // real, que incluye esos movimientos.
   const deltas = new Map()
   for (const item of data.movements ?? []) {
@@ -238,27 +273,48 @@ export function applyImport(vault, data) {
       report.skipped.push(`Movimiento ${formatDate(item.date)} ${item.note} (ya estaba)`)
       continue
     }
-    const account = accounts.get(item.account)
+    const account = findAccount(item.account)
     const type = item.type ?? 'EXPENSE'
+    // Si ya cargaste a mano el mismo movimiento (misma cuenta, tipo, monto y fecha), no lo repite.
+    const twin = vault.movements.find(
+      (existing) =>
+        existing.accountId === account.id && existing.type === type && existing.amount === item.amount && existing.date === item.date
+    )
+    if (twin) {
+      report.skipped.push(`Movimiento ${formatDate(item.date)} ${item.note} (ya hay uno igual cargado)`)
+      continue
+    }
+    const destination = item.toAccount ? findAccount(item.toAccount) : undefined
+    if (type === 'CARD_PAYMENT' && account.type !== 'CREDIT_CARD') {
+      throw new Error(`Movimiento "${item.key}": CARD_PAYMENT tiene que ir sobre una tarjeta ("account"), y "${account.name}" no lo es`)
+    }
+    // Moneda del movimiento: la indicada, o la de la cuenta si es en dólares.
+    const currency = item.currency ?? (account.currency === 'USD' ? 'USD' : undefined)
     vault.movements.push({
       id,
       type,
       amount: item.amount,
-      ...(item.currency ? { currency: item.currency } : {}),
+      ...(currency ? { currency } : {}),
       date: item.date,
       accountId: account.id,
+      ...(destination ? { toAccountId: destination.id } : {}),
       ...(item.category ? { categoryId: resolveCategory(item.category) } : {}),
       ownerType: 'HOUSEHOLD',
       ...(item.payment ? { paymentId: ID('payment', item.payment) } : {}),
       note: item.note,
       isImported: true
     })
-    if (account.type === 'CREDIT_CARD' && (!item.currency || item.currency === 'ARS')) {
-      deltas.set(account, (deltas.get(account) ?? 0) + (type === 'INCOME' ? item.amount : -item.amount))
+    if (account.type === 'CREDIT_CARD' && type !== 'TRANSFER' && (!currency || currency === 'ARS')) {
+      deltas.set(account, (deltas.get(account) ?? 0) + (type === 'EXPENSE' ? -item.amount : item.amount))
     }
-    const sign = type === 'INCOME' ? '+' : '−'
-    const amount = item.currency === 'USD' ? `USD ${item.amount}` : `$${formatArs(item.amount)}`
-    report.added.push(`Movimiento ${formatDate(item.date)} ${item.note}: ${sign}${amount} en ${account.name}`)
+    const amount = formatMoney(item.amount, currency ?? 'ARS')
+    const where =
+      type === 'TRANSFER'
+        ? `${amount} de ${account.name} a ${destination.name}`
+        : type === 'CARD_PAYMENT'
+          ? `${amount} pagando ${account.name} desde ${destination.name}`
+          : `${type === 'INCOME' ? '+' : '−'}${amount} en ${account.name}`
+    report.added.push(`Movimiento ${formatDate(item.date)} ${item.note}: ${where}`)
   }
   for (const [account, delta] of deltas) {
     account.usedAmount = Math.max(round2((account.usedAmount ?? 0) - delta), 0)
@@ -293,6 +349,10 @@ export function applyImport(vault, data) {
 
 function round2(value) {
   return Math.round(value * 100) / 100
+}
+
+function formatMoney(value, currency) {
+  return currency === 'USD' ? `USD ${formatArs(value)}` : `$${formatArs(value)}`
 }
 
 function formatArs(value) {
@@ -387,10 +447,19 @@ function ask(question, { hidden = false } = {}) {
 
 function readEnv(projectRoot) {
   const env = {}
-  const text = readFileSync(path.join(projectRoot, '.env'), 'utf8')
-  for (const line of text.split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/)
-    if (match) env[match[1]] = match[2].replace(/^["']|["']$/g, '')
+  // `.env` y después `.env.local` (pisa al anterior): ambos están en .gitignore.
+  for (const file of ['.env', '.env.local']) {
+    let text
+    try {
+      text = readFileSync(path.join(projectRoot, file), 'utf8')
+    } catch {
+      if (file === '.env') throw new Error('Falta el archivo .env con VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY')
+      continue
+    }
+    for (const line of text.split(/\r?\n/)) {
+      const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/)
+      if (match) env[match[1]] = match[2].replace(/^["']|["']$/g, '')
+    }
   }
   if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) {
     throw new Error('Falta VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY en el archivo .env')
@@ -399,10 +468,11 @@ function readEnv(projectRoot) {
 }
 
 async function main() {
-  const dataPath = process.argv[2]
-  if (!dataPath) {
-    throw new Error('Pasale el archivo de datos: node scripts/import-to-cloud.mjs ruta/a/datos.json')
-  }
+  const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const args = process.argv.slice(2)
+  const autoConfirm = args.includes('--yes') || args.includes('-y')
+  const dryRun = args.includes('--dry-run')
+  const dataPath = args.find((arg) => !arg.startsWith('-')) ?? path.join(projectRoot, 'scripts', 'import-data.json')
   let data
   try {
     data = JSON.parse(readFileSync(dataPath, 'utf8'))
@@ -414,7 +484,6 @@ async function main() {
     throw new Error(`El archivo de datos tiene errores:\n  - ${dataErrors.join('\n  - ')}`)
   }
 
-  const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   const env = readEnv(projectRoot)
   const { createClient } = await import('@supabase/supabase-js')
   const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, {
@@ -423,8 +492,10 @@ async function main() {
 
   console.log(`\nImportar "${path.basename(dataPath)}" (lote ${data.batch}) a Gastito`)
   console.log('Cerrá la app en el navegador antes de seguir.\n')
-  const email = (await ask('Email de la cuenta: ')).trim()
-  const password = await ask('Contraseña de la cuenta: ', { hidden: true })
+  // Credenciales: de .env.local (GASTITO_EMAIL, GASTITO_PASSWORD, GASTITO_HOUSEHOLD_KEY); lo que
+  // falte se pregunta en la terminal.
+  const email = (env.GASTITO_EMAIL ?? (await ask('Email de la cuenta: '))).trim()
+  const password = env.GASTITO_PASSWORD ?? (await ask('Contraseña de la cuenta: ', { hidden: true }))
 
   const { data: auth, error: authError } = await supabase.auth.signInWithPassword({ email, password })
   if (authError || !auth.user) throw new Error(`No se pudo iniciar sesión: ${authError?.message ?? 'sin usuario'}`)
@@ -438,7 +509,7 @@ async function main() {
   if (readError) throw new Error(`No se pudo leer el vault: ${readError.message}`)
   if (!row) throw new Error('Esta cuenta todavía no tiene hogar creado. Entrá primero a la app y creá la clave del hogar.')
 
-  const householdKey = await ask('Clave del hogar: ', { hidden: true })
+  const householdKey = env.GASTITO_HOUSEHOLD_KEY ?? (await ask('Clave del hogar: ', { hidden: true }))
   console.log('Descifrando (tarda unos segundos)...')
   const aesKey = await deriveKey(householdKey, fromBase64(row.envelope.salt), row.envelope.iterations)
   const vault = JSON.parse(await decryptEnvelope(row.envelope, aesKey))
@@ -459,7 +530,11 @@ async function main() {
     console.log('\nNo hay nada nuevo para agregar.')
     return
   }
-  const confirm = normalize(await ask('\n¿Guardar en tu cuenta? (s/n): '))
+  if (dryRun) {
+    console.log('\n--dry-run: no se guardó nada.')
+    return
+  }
+  const confirm = autoConfirm ? 's' : normalize(await ask('\n¿Guardar en tu cuenta? (s/n): '))
   if (confirm !== 's' && confirm !== 'si') {
     console.log('No se guardó nada.')
     return

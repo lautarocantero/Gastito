@@ -3,7 +3,8 @@ import { Box, Button, Typography } from '@mui/material'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { organicColors, organicTypography } from '@/theme/tokens'
-import { formatCurrency } from '@/utils/formatting/formatCurrency'
+import { formatAccountAmount, formatCurrency } from '@/utils/formatting/formatCurrency'
+import { describeUsdInTotal } from '@/utils/formatting/describeUsdInTotal'
 import { AccountType } from '@/typings/domain/enums'
 import { BalanceChart } from './BalanceChart'
 import type { HeroBalanceCardProps } from '../typings/props'
@@ -26,6 +27,8 @@ function readHidden(): boolean {
 
 export function HeroBalanceCard({
   totalAvailable,
+  usdBalance,
+  usdRate,
   accounts,
   balanceSeries,
   todayDay,
@@ -47,6 +50,7 @@ export function HeroBalanceCard({
   const visibleAccounts = accounts.filter((account) => account.type !== AccountType.CREDIT_CARD)
   const startBalance = balanceSeries[0]?.balance ?? totalAvailable
   const deltaVsStart = totalAvailable - startBalance
+  const usdNote = describeUsdInTotal(usdBalance, usdRate)
 
   return (
     <Box
@@ -91,6 +95,11 @@ export function HeroBalanceCard({
         >
           {money(totalAvailable)}
         </Typography>
+        {usdNote && (
+          <Typography sx={{ fontSize: '0.8125rem', color: '#d4e6da', mt: 0.75 }}>
+            {hidden ? 'Incluye dólares (cotización dólar cripto)' : usdNote}
+          </Typography>
+        )}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, mt: 1.5 }}>
           <Box
             component="span"
@@ -162,7 +171,7 @@ export function HeroBalanceCard({
                 {account.name}
               </Box>
               <Typography sx={{ fontSize: '1.125rem', fontWeight: 800, color: '#ffffff' }}>
-                {hidden ? MASK : formatCurrency(account.balance, account.currency)}
+                {hidden ? MASK : formatAccountAmount(account.balance, account.currency)}
               </Typography>
             </Box>
           ))}

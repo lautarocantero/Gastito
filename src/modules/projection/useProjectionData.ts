@@ -10,7 +10,7 @@ import {
 } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useAppSelector } from '@/store/hooks'
-import { selectTotalAvailableBalance } from '@/store/accounts/accountsSelectors'
+import { useTotalAvailable } from '@/hooks/shared/useTotalAvailable'
 import { selectPendingPayments } from '@/store/payments/paymentsSelectors'
 import { selectAllMovements } from '@/store/movements/movementsSelectors'
 import { MovementType, PaymentKind } from '@/typings/domain/enums'
@@ -22,7 +22,7 @@ import type { ProjectionData } from './typings/types'
 export function useProjectionData(
   periodMode: ProjectionPeriodMode = ProjectionPeriodMode.FROM_TODAY
 ): ProjectionData {
-  const todayBalance = useAppSelector(selectTotalAvailableBalance)
+  const { total: todayBalance } = useTotalAvailable()
   const pendingPayments = useAppSelector(selectPendingPayments)
   const movements = useAppSelector(selectAllMovements)
 

@@ -39,6 +39,8 @@ export type HomeData = {
   debts: HomeDebtItem[]
   totalDebt: number
   totalAvailable: number
+  usdBalance: number
+  usdRate: number | null
   accounts: Account[]
   pendingTotal: number
   pendingCount: number

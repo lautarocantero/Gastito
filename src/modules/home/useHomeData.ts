@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useAppSelector } from '@/store/hooks'
-import { selectAllAccounts, selectTotalAvailableBalance } from '@/store/accounts/accountsSelectors'
+import { selectAllAccounts } from '@/store/accounts/accountsSelectors'
 import { selectPendingPayments } from '@/store/payments/paymentsSelectors'
 import { selectAllMovements, selectRecentMovements } from '@/store/movements/movementsSelectors'
 import { selectActiveDebts } from '@/store/debts/debtsSelectors'
@@ -16,6 +16,7 @@ import {
   PaymentKind,
   PaymentStatus
 } from '@/typings/domain/enums'
+import { useTotalAvailable } from '@/hooks/shared/useTotalAvailable'
 import type { Account, Movement } from '@/typings/domain/types'
 import type { BalancePoint, HomeData, HomeDebtItem, UpcomingPaymentView } from './typings/types'
 
@@ -41,7 +42,7 @@ function availableEffect(movement: Movement, accountsById: Map<string, Account>)
 }
 
 export function useHomeData(): HomeData {
-  const totalAvailable = useAppSelector(selectTotalAvailableBalance)
+  const { total: totalAvailable, usdBalance, usdRate } = useTotalAvailable()
   const accounts = useAppSelector(selectAllAccounts)
   const pendingPayments = useAppSelector(selectPendingPayments)
   const allMovements = useAppSelector(selectAllMovements)
@@ -206,6 +207,8 @@ export function useHomeData(): HomeData {
       totalDebt: debts.reduce((sum, debt) => sum + debt.amount, 0),
       pendingCount: pendingExpensePayments.length + pendingCardMovements.length,
       totalAvailable,
+      usdBalance,
+      usdRate,
       accounts: sortedAccounts,
       pendingTotal,
       remainingAfterPayments: totalAvailable - pendingTotal,
@@ -223,6 +226,8 @@ export function useHomeData(): HomeData {
     }
   }, [
     totalAvailable,
+    usdBalance,
+    usdRate,
     accounts,
     pendingPayments,
     allMovements,

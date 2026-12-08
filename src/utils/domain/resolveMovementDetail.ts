@@ -15,6 +15,12 @@ export function resolveMovementDetail(movement: Movement, accounts: Account[]): 
       : t('format.movement.otherAccount')
     return t('format.movement.transfer', { from: accountName, to: toAccountName })
   }
+  if (movement.type === MovementType.CARD_PAYMENT) {
+    const payerName = movement.toAccountId
+      ? (accountsById.get(movement.toAccountId)?.name ?? t('format.movement.otherAccount'))
+      : t('format.movement.otherAccount')
+    return t('format.movement.cardPayment', { from: payerName, to: accountName })
+  }
   if (movement.paymentId) {
     return t('format.movement.autoDebit')
   }

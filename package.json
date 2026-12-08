@@ -17,6 +17,7 @@
     "build:win": "electron-vite build && electron-builder --win",
     "build:mac": "electron-vite build && electron-builder --mac",
     "lint": "eslint . --ext .ts,.tsx",
+    "importar": "node scripts/import-to-cloud.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "format": "prettier --write ."
   },

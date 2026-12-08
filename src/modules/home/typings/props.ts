@@ -3,6 +3,8 @@ import type { BalancePoint, HomeDebtItem, RecentMovementView, UpcomingPaymentVie
 
 export type HeroBalanceCardProps = {
   totalAvailable: number
+  usdBalance: number
+  usdRate: number | null
   accounts: Account[]
   balanceSeries: BalancePoint[]
   todayDay: number

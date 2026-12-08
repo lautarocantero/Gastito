@@ -60,15 +60,15 @@ export function CalendarTimelineCard({
         {entry.cardDates && <CardDatesLabel cardDates={entry.cardDates} color={mutedTextColor} />}
         <Stack direction="row" justifyContent="space-between" alignItems="flex-end" gap={2}>
           <Stack spacing={0.25} minWidth={0}>
-            <Typography variant="body1" fontWeight={600} noWrap sx={{ color: textColor }}>
+            <Typography variant="body1" fontWeight={600} sx={{ color: textColor }}>
               {entry.concept}
             </Typography>
             <Typography variant="body2" noWrap sx={{ color: mutedTextColor }}>
-              {entry.accountName}
+              {entry.origin === 'movement' ? entry.detail : entry.accountName}
             </Typography>
           </Stack>
           <Typography variant="h6" component="p" sx={{ color: amountColor, flexShrink: 0 }}>
-            {formatCurrency(entry.amount)}
+            {formatCurrency(entry.amount, entry.origin === 'movement' ? entry.currency : undefined)}
           </Typography>
         </Stack>
       </Stack>

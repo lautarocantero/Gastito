@@ -1,6 +1,6 @@
 import type { z } from 'zod'
 import type { AttachmentMeta, Movement, Payment } from '@/typings/domain/types'
-import type { AccountType, AmountMode, PaymentStatus } from '@/typings/domain/enums'
+import type { AccountType, AmountMode, Currency, PaymentStatus } from '@/typings/domain/enums'
 import type { addPaymentFormSchema } from '@/validation/addPaymentFormSchema'
 import type { unlockFormSchema } from '@/validation/unlockFormSchema'
 import type { editCredentialsFormSchema } from '@/validation/editCredentialsFormSchema'
@@ -33,6 +33,7 @@ export type MovementOriginEntry = {
   recurring: false
   amountMode?: AmountMode
   movement: Movement
+  currency: Currency
   concept: string
   detail: string
   isEstimated: boolean
