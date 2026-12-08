@@ -1,7 +1,7 @@
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('es-AR', {
+export function formatCurrency(amount: number, currency: 'ARS' | 'USD' = 'ARS'): string {
+  return new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'es-AR', {
     style: 'currency',
-    currency: 'ARS',
-    maximumFractionDigits: 0
+    currency,
+    maximumFractionDigits: currency === 'USD' ? 2 : 0
   }).format(amount)
 }

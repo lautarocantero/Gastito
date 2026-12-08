@@ -62,7 +62,6 @@ export function StepIncomeDetails({
 
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<ReceiveMethod>('cash')
-  const [currency, setCurrency] = useState<Currency>(Currency.ARS)
   const [categoryId, setCategoryId] = useState('')
   const [note, setNote] = useState('')
   const [accountId, setAccountId] = useState('')
@@ -96,7 +95,7 @@ export function StepIncomeDetails({
     const values: QuickAddFormValues = {
       type: MovementType.INCOME,
       amount: value,
-      currency,
+      currency: accounts.find((candidate) => candidate.id === accountId)?.currency ?? Currency.ARS,
       date,
       categoryId,
       accountId,
@@ -162,36 +161,6 @@ export function StepIncomeDetails({
               </Stack>
             </Box>
 
-            <Box
-              component="fieldset"
-              sx={{ border: `1px solid ${organicColors.neutral.border}`, p: 1.5, m: 0 }}
-            >
-              <Typography
-                component="legend"
-                variant="caption"
-                color="text.secondary"
-                sx={{ px: 0.5 }}
-              >
-                Moneda
-              </Typography>
-              <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
-                {[
-                  { id: Currency.ARS, label: 'Pesos' },
-                  { id: Currency.USD, label: 'Dólares' }
-                ].map((option) => (
-                  <Box key={option.id} component="label" sx={pillStyle(currency === option.id)}>
-                    <input
-                      type="radio"
-                      name="incomeCurrency"
-                      checked={currency === option.id}
-                      onChange={() => setCurrency(option.id)}
-                      style={{ accentColor: organicColors.sage.dark, width: 15, height: 15 }}
-                    />
-                    <span>{option.label}</span>
-                  </Box>
-                ))}
-              </Stack>
-            </Box>
           </Stack>
         </Grid>
 

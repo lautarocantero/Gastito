@@ -57,7 +57,6 @@ export function StepCardPaymentDetails({
   const [cardAccountId, setCardAccountId] = useState('')
   const [payMode, setPayMode] = useState<PayMode>('total')
   const [partialAmount, setPartialAmount] = useState('')
-  const [currency, setCurrency] = useState<Currency>(Currency.ARS)
   const [payerAccountId, setPayerAccountId] = useState('')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(TODAY_ISO)
@@ -98,7 +97,7 @@ export function StepCardPaymentDetails({
     const values: QuickAddFormValues = {
       type: MovementType.CARD_PAYMENT,
       amount,
-      currency,
+      currency: accounts.find((candidate) => candidate.id === cardAccountId)?.currency ?? Currency.ARS,
       date,
       accountId: cardAccountId,
       toAccountId: payerAccountId,
@@ -178,36 +177,6 @@ export function StepCardPaymentDetails({
               />
             )}
 
-            <Box
-              component="fieldset"
-              sx={{ border: `1px solid ${organicColors.neutral.border}`, p: 1.5, m: 0 }}
-            >
-              <Typography
-                component="legend"
-                variant="caption"
-                color="text.secondary"
-                sx={{ px: 0.5 }}
-              >
-                Moneda
-              </Typography>
-              <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
-                {[
-                  { id: Currency.ARS, label: 'Pesos' },
-                  { id: Currency.USD, label: 'Dólares' }
-                ].map((option) => (
-                  <Box key={option.id} component="label" sx={pillStyle(currency === option.id)}>
-                    <input
-                      type="radio"
-                      name="currency"
-                      checked={currency === option.id}
-                      onChange={() => setCurrency(option.id)}
-                      style={{ accentColor: organicColors.blue.dark, width: 15, height: 15 }}
-                    />
-                    <span>{option.label}</span>
-                  </Box>
-                ))}
-              </Stack>
-            </Box>
           </Stack>
         </Grid>
 

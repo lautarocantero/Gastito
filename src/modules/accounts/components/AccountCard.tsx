@@ -139,7 +139,7 @@ export function AccountCard({ account, onEdit, onDelete }: AccountCardProps): Re
                 whiteSpace: 'nowrap'
               }}
             >
-              {formatCurrency(available)}
+              {formatCurrency(available, account.currency)}
             </Typography>
           </Box>
           {(account.closingDay || account.dueDay) && (
@@ -252,7 +252,7 @@ export function AccountCard({ account, onEdit, onDelete }: AccountCardProps): Re
             color: organicColors.orange.dark
           }}
         >
-          {formatCurrency(account.balance)}
+          {formatCurrency(account.balance, account.currency)}
         </Typography>
       </Box>
       <Box sx={{ gridArea: 'menu' }}>

@@ -13,15 +13,17 @@ import { es } from 'date-fns/locale'
 import { useAppSelector } from '@/store/hooks'
 import { selectAllPayments } from '@/store/payments/paymentsSelectors'
 import { selectAllMovements } from '@/store/movements/movementsSelectors'
+import { selectAllDebts } from '@/store/debts/debtsSelectors'
 import { selectAllAccounts } from '@/store/accounts/accountsSelectors'
 import { selectAllCategories } from '@/store/categories/categoriesSelectors'
-import { AccountType, PaymentKind, PaymentStatus, MovementType } from '@/typings/domain/enums'
+import { AccountType, DebtDirection, DebtStatus, PaymentFrequency, PaymentKind, PaymentStatus, MovementType } from '@/typings/domain/enums'
 import { resolvePaymentDisplayDate } from '@/utils/domain/resolvePaymentDisplayDate'
 import { allocateCardPayments } from '@/utils/domain/computeCardDebts'
 import { resolveCardMovementCycle } from '@/utils/domain/resolveCardMovementCycle'
 import { resolveMovementConcept } from '@/utils/domain/resolveMovementConcept'
 import { isFinalInstallmentPayment } from '@/utils/domain/isFinalInstallmentPayment'
 import { computeNextClosingDate } from '@/utils/domain/computeNextClosingDate'
+import { computeNextInstallmentDate } from '@/utils/domain/computeNextInstallmentDate'
 import { computeNextDueDate } from '@/utils/domain/computeNextDueDate'
 import { buildCalendarWeeks } from './buildCalendarWeeks'
 import { CalendarBadgeKind, CalendarEventKind } from './typings/enums'
@@ -36,6 +38,7 @@ export function useCalendarData(monthOffset = 0): CalendarData {
   const payments = useAppSelector(selectAllPayments)
   const movements = useAppSelector(selectAllMovements)
   const accounts = useAppSelector(selectAllAccounts)
+  const debts = useAppSelector(selectAllDebts)
   const categories = useAppSelector(selectAllCategories)
 
   return useMemo(() => {
@@ -76,6 +79,37 @@ export function useCalendarData(monthOffset = 0): CalendarData {
       entry.displayDate.startsWith(currentMonth)
     )
 
+    // Cuotas de deudas que vencen en el mes (solo lo que se paga ese mes, no el saldo total).
+    const debtInstallmentsThisMonth: { isoDate: string; amount: number; label: string }[] = []
+    debts
+      .filter(
+        (debt) =>
+          debt.direction === DebtDirection.OWED_BY_HOUSEHOLD &&
+          debt.status === DebtStatus.ACTIVE &&
+          debt.nextInstallmentDate &&
+          (debt.installmentAmount ?? 0) > 0
+      )
+      .forEach((debt) => {
+        let isoDate = debt.nextInstallmentDate as string
+        let remaining = debt.installmentsTotal
+          ? debt.installmentsTotal - (debt.installmentsPaid ?? 0)
+          : Infinity
+        let guard = 0
+        while (remaining > 0 && isoDate.slice(0, 7) <= currentMonth && guard < 400) {
+          if (isoDate.startsWith(currentMonth)) {
+            debtInstallmentsThisMonth.push({
+              isoDate,
+              amount: debt.installmentAmount as number,
+              label: debt.name
+            })
+          }
+          if (debt.frequency === PaymentFrequency.ONCE) break
+          isoDate = computeNextInstallmentDate(isoDate, debt.frequency)
+          remaining -= 1
+          guard += 1
+        }
+      })
+
     const eventsByIsoDate = new Map<string, CalendarDayEvent[]>()
     const pushEvent = (isoDate: string, event: CalendarDayEvent): void => {
       const existing = eventsByIsoDate.get(isoDate)
@@ -114,6 +148,14 @@ export function useCalendarData(monthOffset = 0): CalendarData {
             : CalendarEventKind.PAID,
         amount: movement.amount,
         label: resolveMovementConcept(movement, payments, categories)
+      })
+    })
+
+    debtInstallmentsThisMonth.forEach((installment) => {
+      pushEvent(installment.isoDate, {
+        kind: CalendarEventKind.PENDING,
+        amount: installment.amount,
+        label: `Cuota · ${installment.label}`
       })
     })
 
@@ -201,7 +243,8 @@ export function useCalendarData(monthOffset = 0): CalendarData {
     const cardMovementsThisMonth = looseMovementsThisMonth.filter((entry) => entry.cycle != null)
     const totalDue =
       expensesThisMonth.reduce((total, payment) => total + payment.amount, 0) +
-      cardMovementsThisMonth.reduce((total, entry) => total + entry.movement.amount, 0)
+      cardMovementsThisMonth.reduce((total, entry) => total + entry.movement.amount, 0) +
+      debtInstallmentsThisMonth.reduce((total, installment) => total + installment.amount, 0)
     const paidSoFar =
       expensesThisMonth
         .filter((payment) => payment.status === PaymentStatus.PAID)
@@ -229,5 +272,5 @@ export function useCalendarData(monthOffset = 0): CalendarData {
       },
       finalInstallmentPayments
     }
-  }, [payments, movements, accounts, categories, monthOffset])
+  }, [payments, movements, accounts, categories, debts, monthOffset])
 }

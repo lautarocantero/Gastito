@@ -162,7 +162,7 @@ export function HeroBalanceCard({
                 {account.name}
               </Box>
               <Typography sx={{ fontSize: '1.125rem', fontWeight: 800, color: '#ffffff' }}>
-                {money(account.balance)}
+                {hidden ? MASK : formatCurrency(account.balance, account.currency)}
               </Typography>
             </Box>
           ))}
