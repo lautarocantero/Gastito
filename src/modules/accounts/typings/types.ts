@@ -10,6 +10,8 @@ export type AccountView = Account & {
 
 export type AccountsData = {
   totalAvailable: number
+  usdBalance: number
+  usdRate: number | null
   totalCreditAvailable: number
   accountViews: AccountView[]
 }

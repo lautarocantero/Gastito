@@ -4,7 +4,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert'
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import { AccountType } from '@/typings/domain/enums'
 import { organicColors, organicTypography } from '@/theme/tokens'
-import { formatCurrency } from '@/utils/formatting/formatCurrency'
+import { formatAccountAmount, formatCurrency } from '@/utils/formatting/formatCurrency'
 import { computeSingleCardAvailable } from '@/utils/domain/computeCreditCardAvailable'
 import { resolveAccountTypeColor } from '@/utils/domain/resolveAccountTypeColor'
 import type { AccountCardProps } from '../typings/props'
@@ -139,7 +139,7 @@ export function AccountCard({ account, onEdit, onDelete }: AccountCardProps): Re
                 whiteSpace: 'nowrap'
               }}
             >
-              {formatCurrency(available)}
+              {formatCurrency(available, account.currency)}
             </Typography>
           </Box>
           {(account.closingDay || account.dueDay) && (
@@ -252,7 +252,7 @@ export function AccountCard({ account, onEdit, onDelete }: AccountCardProps): Re
             color: organicColors.orange.dark
           }}
         >
-          {formatCurrency(account.balance)}
+          {formatAccountAmount(account.balance, account.currency)}
         </Typography>
       </Box>
       <Box sx={{ gridArea: 'menu' }}>

@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  IconButton,
   InputAdornment,
   MenuItem,
   Stack,
@@ -11,6 +12,8 @@ import {
 } from '@mui/material'
 import Grid from '@mui/material/Grid2'
 import AddIcon from '@mui/icons-material/Add'
+import EditIcon from '@mui/icons-material/Edit'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import ShoppingBagIcon from '@mui/icons-material/ShoppingBag'
 import { AccountType, CategoryKind, Currency, MovementType } from '@/typings/domain/enums'
 import { useAppSelector } from '@/store/hooks'
@@ -65,7 +68,6 @@ export function StepAmountAndDetails({
 
   const [itemMode, setItemMode] = useState<ItemMode>('single')
   const [method, setMethod] = useState<PaymentMethod>(isTransfer ? 'transfer' : 'cash')
-  const [currency, setCurrency] = useState<Currency>(Currency.ARS)
   const [amount, setAmount] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [note, setNote] = useState('')
@@ -103,7 +105,7 @@ export function StepAmountAndDetails({
     ({
       type,
       amount: overrideAmount ?? parseAmountInput(amount),
-      currency,
+      currency: accounts.find((candidate) => candidate.id === accountId)?.currency ?? Currency.ARS,
       date,
       categoryId: isTransfer ? undefined : categoryId,
       accountId,
@@ -120,24 +122,48 @@ export function StepAmountAndDetails({
     return null
   }
 
-  const handleAddItem = (): void => {
+  /** Valida el borrador actual (monto + nota). Devuelve el ítem o un mensaje de error. */
+  const readDraft = (): { item: DraftItem } | { error: string } => {
     const value = parseAmountInput(amount)
-    if (!isAmountInRange(value)) {
-      setFormError(t('vaultErrors.amountTooLarge'))
-      return
-    }
-    if (!value || value <= 0) {
-      setFormError('Ingresá un monto para el elemento')
-      return
-    }
-    if (!note.trim()) {
-      setFormError('Escribí la nota/aclaración del elemento')
+    if (!isAmountInRange(value)) return { error: t('vaultErrors.amountTooLarge') }
+    if (!value || value <= 0) return { error: 'Ingresá un monto para el elemento' }
+    if (!note.trim()) return { error: 'Escribí la nota/aclaración del elemento' }
+    return { item: { label: note.trim(), amount: value } }
+  }
+
+  const handleAddItem = (): void => {
+    const draft = readDraft()
+    if ('error' in draft) {
+      setFormError(draft.error)
       return
     }
     setFormError(null)
-    setItems((prev) => prev.concat([{ label: note.trim(), amount: value }]))
+    setItems((prev) => prev.concat([draft.item]))
     setAmount('')
     setNote('')
+  }
+
+  // Edita un ítem ya cargado. Si hay un borrador en curso, se guarda como ítem para no perderlo.
+  const handleEditItem = (index: number): void => {
+    const hasDraft = amount.trim() !== '' || note.trim() !== ''
+    let next = items
+    if (hasDraft) {
+      const draft = readDraft()
+      if ('error' in draft) {
+        setFormError(`Completá o vaciá el elemento actual antes de editar otro. ${draft.error}`)
+        return
+      }
+      next = next.concat([draft.item])
+    }
+    const target = next[index]
+    setItems(next.filter((_, itemIndex) => itemIndex !== index))
+    setAmount(String(target.amount))
+    setNote(target.label)
+    setFormError(null)
+  }
+
+  const handleRemoveItem = (index: number): void => {
+    setItems((prev) => prev.filter((_, itemIndex) => itemIndex !== index))
   }
 
   const handleSave = (): void => {
@@ -148,7 +174,17 @@ export function StepAmountAndDetails({
     }
 
     if (isMulti && items.length > 0) {
-      onSubmit(items.map((item) => buildValues(item.amount, item.label)))
+      const hasDraft = amount.trim() !== '' || note.trim() !== ''
+      let all = items
+      if (hasDraft) {
+        const draft = readDraft()
+        if ('error' in draft) {
+          setFormError(draft.error)
+          return
+        }
+        all = all.concat([draft.item])
+      }
+      onSubmit(all.map((item) => buildValues(item.amount, item.label)))
       return
     }
 
@@ -291,36 +327,6 @@ export function StepAmountAndDetails({
               </Box>
             )}
 
-            <Box
-              component="fieldset"
-              sx={{ border: `1px solid ${organicColors.neutral.border}`, p: 1.5, m: 0 }}
-            >
-              <Typography
-                component="legend"
-                variant="caption"
-                color="text.secondary"
-                sx={{ px: 0.5 }}
-              >
-                Moneda
-              </Typography>
-              <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
-                {[
-                  { id: Currency.ARS, label: 'Pesos' },
-                  { id: Currency.USD, label: 'Dólares' }
-                ].map((option) => (
-                  <Box key={option.id} component="label" sx={pillStyle(currency === option.id)}>
-                    <input
-                      type="radio"
-                      name="currency"
-                      checked={currency === option.id}
-                      onChange={() => setCurrency(option.id)}
-                      style={{ accentColor: organicColors.orange.dark, width: 15, height: 15 }}
-                    />
-                    <span>{option.label}</span>
-                  </Box>
-                ))}
-              </Stack>
-            </Box>
           </Stack>
         </Grid>
 
@@ -432,6 +438,20 @@ export function StepAmountAndDetails({
                 >
                   {formatCurrency(item.amount)}
                 </Typography>
+                <IconButton
+                  size="small"
+                  aria-label="Editar elemento"
+                  onClick={() => handleEditItem(index)}
+                >
+                  <EditIcon fontSize="small" />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  aria-label="Quitar elemento"
+                  onClick={() => handleRemoveItem(index)}
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
               </Stack>
             ))}
           </Stack>

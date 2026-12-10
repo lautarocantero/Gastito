@@ -25,6 +25,8 @@ export function HomePage(): React.JSX.Element {
         <Grid size={{ xs: 12, lg: 8 }}>
           <HeroBalanceCard
             totalAvailable={data.totalAvailable}
+            usdBalance={data.usdBalance}
+            usdRate={data.usdRate}
             accounts={data.accounts}
             balanceSeries={data.balanceSeries}
             todayDay={data.todayDay}

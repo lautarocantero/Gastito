@@ -13,7 +13,7 @@ import { resolveCardMovementCycle } from '@/utils/domain/resolveCardMovementCycl
 import { resolveCardDates } from '@/utils/domain/resolveCardDates'
 import { resolveMovementConcept } from '@/utils/domain/resolveMovementConcept'
 import { resolveMovementDetail } from '@/utils/domain/resolveMovementDetail'
-import { PaymentStatus } from '@/typings/domain/enums'
+import { Currency, PaymentStatus } from '@/typings/domain/enums'
 import type { PaymentView, UnifiedEntry } from '../typings/types'
 import { t, useI18n } from '@/i18n'
 
@@ -81,6 +81,8 @@ export function useUnifiedEntries(): UnifiedEntry[] {
           recurring: false,
           amountMode: undefined,
           movement,
+          currency:
+            movement.currency ?? accountsById.get(movement.accountId)?.currency ?? Currency.ARS,
           concept: resolveMovementConcept(movement, payments, categories),
           detail: resolveMovementDetail(movement, accounts),
           isEstimated: displayDate > todayIso && !cycle,
