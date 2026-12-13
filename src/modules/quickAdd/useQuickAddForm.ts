@@ -31,6 +31,11 @@ export function useQuickAddForm(onDone: () => void): UseQuickAddFormResult {
     )
   }, [])
 
+  const chooseCalculate = useCallback(() => {
+    setSelectedType(null)
+    setStep(QuickAddStep.CALCULATE)
+  }, [])
+
   const chooseOneOff = useCallback(() => {
     setStep(QuickAddStep.AMOUNT_AND_DETAILS)
   }, [])
@@ -41,7 +46,7 @@ export function useQuickAddForm(onDone: () => void): UseQuickAddFormResult {
 
   const goBack = useCallback(() => {
     setStep((currentStep) => {
-      if (currentStep === QuickAddStep.CHOOSE_FREQUENCY) {
+      if (currentStep === QuickAddStep.CHOOSE_FREQUENCY || currentStep === QuickAddStep.CALCULATE) {
         return QuickAddStep.CHOOSE_TYPE
       }
       if (selectedType === MovementType.TRANSFER || selectedType === MovementType.CARD_PAYMENT) {
@@ -85,6 +90,7 @@ export function useQuickAddForm(onDone: () => void): UseQuickAddFormResult {
     step,
     selectedType,
     chooseType,
+    chooseCalculate,
     chooseOneOff,
     chooseRecurring,
     goBack,

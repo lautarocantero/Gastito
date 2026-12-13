@@ -30,7 +30,10 @@ import { useCalendarData } from './useCalendarData'
 import { useCalendarMonthOffset } from './useCalendarMonthOffset'
 import { useCalendarTimelinePanel } from './useCalendarTimelinePanel'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
-import { CalendarBadgeKind } from './typings/enums'
+import { CalendarBadgeKind, CalendarEventKind } from './typings/enums'
+import { formatMoneyPair } from '@/utils/formatting/formatMoneyPair'
+import { SelectedDayBreakdown, sumByCurrency } from './components/SelectedDayBreakdown'
+import { MonthOverviewCard } from './components/MonthOverviewCard'
 
 const DEFAULT_RANGE: TimelineRange = { from: null, to: null }
 
@@ -211,6 +214,7 @@ export function CalendarPage(): React.JSX.Element {
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [hoveredDate, setHoveredDate] = useState<string | null>(null)
+  const [onlyFixed, setOnlyFixed] = useState(false)
 
   const entryRefs = useRef(new Map<string, HTMLLIElement>())
   const didInitialScroll = useRef(false)
@@ -237,10 +241,15 @@ export function CalendarPage(): React.JSX.Element {
     return (upcoming ?? entries[entries.length - 1])?.id ?? null
   }, [entries])
 
-  const displayedEntries = useMemo(
-    () => (selectedDate ? entries.filter((entry) => entry.displayDate === selectedDate) : entries),
-    [entries, selectedDate]
-  )
+  const displayedEntries = useMemo(() => {
+    const ofDay = selectedDate
+      ? entries.filter((entry) => entry.displayDate === selectedDate)
+      : entries
+    if (!onlyFixed) return ofDay
+    return ofDay.filter((entry) =>
+      entry.origin === 'payment' ? true : entry.movement.paymentId != null
+    )
+  }, [entries, selectedDate, onlyFixed])
 
   useEffect(() => {
     if (selectedDate) {
@@ -270,15 +279,31 @@ export function CalendarPage(): React.JSX.Element {
     return null
   }, [weeks, selectedDate])
 
-  const selectedDayTotal = useMemo(
-    () => selectedDay?.events.reduce((sum, event) => sum + event.amount, 0) ?? 0,
-    [selectedDay]
+  const selectedDayEvents = useMemo(
+    () =>
+      (selectedDay?.events ?? []).filter(
+        (event) => event.kind !== CalendarEventKind.INCOME && (!onlyFixed || event.isFixed)
+      ),
+    [selectedDay, onlyFixed]
   )
 
   const selectedDayClosingBadge = useMemo(
     () =>
       selectedDay?.badges.find((badge) => badge.kind === CalendarBadgeKind.CARD_CLOSING) ?? null,
     [selectedDay]
+  )
+
+  const selectedDayCardTotal = useMemo(
+    () =>
+      sumByCurrency(
+        selectedDayEvents.filter(
+          (event) =>
+            event.isCard &&
+            (!selectedDayClosingBadge?.accountId ||
+              event.accountId === selectedDayClosingBadge.accountId)
+        )
+      ),
+    [selectedDayEvents, selectedDayClosingBadge]
   )
 
   const closingAccount = useMemo(
@@ -298,21 +323,31 @@ export function CalendarPage(): React.JSX.Element {
     <Grid container spacing={{ xs: 3, md: 4 }} component="section" aria-label="Calendario de pagos">
       <Grid size={{ xs: 12, md: 8 }}>
         <Stack spacing={3}>
+          {selectedDate && (
+            <SelectedDayBreakdown
+              title={`Para pagar el ${format(parseISO(selectedDate), "d 'de' MMMM", { locale: es })}`}
+              events={selectedDayEvents}
+              onlyFixed={onlyFixed}
+              onToggleOnlyFixed={setOnlyFixed}
+            />
+          )}
           {selectedDate ? (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: selectedDayClosingBadge ? { xs: '1fr', sm: '1fr 1fr' } : '1fr',
-                gridTemplateRows: 'auto auto',
-                gap: 2
-              }}
-            >
-              {selectedDayClosingBadge ? (
+            selectedDayClosingBadge ? (
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: selectedDayClosingBadge
+                    ? { xs: '1fr', sm: '1fr 1fr' }
+                    : '1fr',
+                  gridTemplateRows: 'auto auto',
+                  gap: 2
+                }}
+              >
                 <>
                   <StatTile
                     icon={<CreditCardIcon />}
                     label={selectedDayClosingBadge.accountName ?? 'Cierre de tarjeta'}
-                    value={formatCurrency(selectedDayClosingBadge.amount ?? 0)}
+                    value={formatMoneyPair(selectedDayCardTotal.ars, selectedDayCardTotal.usd)}
                     valueColor={organicColors.orange.dark}
                     background={organicColors.orange.tint}
                     border="#f2d9c8"
@@ -353,19 +388,8 @@ export function CalendarPage(): React.JSX.Element {
                     />
                   )}
                 </>
-              ) : (
-                <StatTile
-                  icon={<EventNoteIcon />}
-                  label={`Total del ${format(parseISO(selectedDate), "d 'de' MMMM", { locale: es })}`}
-                  value={formatCurrency(selectedDayTotal)}
-                  valueColor={organicColors.orange.dark}
-                  background={organicColors.surface}
-                  border={organicColors.neutral.border}
-                  iconBg={organicColors.orange.tint}
-                  iconColor={organicColors.orange.dark}
-                />
-              )}
-            </Box>
+              </Box>
+            ) : null
           ) : (
             <Box
               sx={{
@@ -409,8 +433,11 @@ export function CalendarPage(): React.JSX.Element {
               />
               <StatTile
                 icon={<EventNoteIcon />}
-                label={`Total a pagar en ${monthLabel}`}
-                value={formatCurrency(progress.totalDue)}
+                label={`Te falta pagar en ${monthLabel}`}
+                value={formatMoneyPair(
+                  Math.max(0, progress.totalDue - progress.paidSoFar),
+                  Math.max(0, progress.totalDueUsd - progress.paidSoFarUsd)
+                )}
                 valueColor={organicColors.orange.dark}
                 background={organicColors.surface}
                 border={organicColors.neutral.border}
@@ -432,14 +459,16 @@ export function CalendarPage(): React.JSX.Element {
                       color="text.secondary"
                       sx={{ display: 'block', mt: 0.5 }}
                     >
-                      Ya pagaste {formatCurrency(progress.paidSoFar)} de los{' '}
-                      {formatCurrency(progress.totalDue)}
+                      Ya pagaste {formatMoneyPair(progress.paidSoFar, progress.paidSoFarUsd)} de los{' '}
+                      {formatMoneyPair(progress.totalDue, progress.totalDueUsd)}
                     </Typography>
                   </>
                 }
               />
             </Box>
           )}
+
+          {!selectedDate && <MonthOverviewCard monthLabel={monthLabel} progress={progress} />}
 
           <Stack
             spacing={2}

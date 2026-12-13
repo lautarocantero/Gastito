@@ -28,7 +28,12 @@ function isCreditCard(account: Account | undefined): account is Account {
   return account?.type === AccountType.CREDIT_CARD
 }
 
-/** Remaining unpaid amount per card purchase. Card payments cancel the oldest purchases first. */
+const cardCurrency = (movement: Movement): Currency => movement.currency ?? Currency.ARS
+
+/**
+ * Remaining unpaid amount per card purchase (pesos and dollars). Card payments cancel the oldest
+ * purchases of the same currency first.
+ */
 export function allocateCardPayments(
   accounts: Account[],
   movements: Movement[]
@@ -36,31 +41,38 @@ export function allocateCardPayments(
   const remainingById = new Map<string, number>()
 
   accounts.filter(isCreditCard).forEach((account) => {
-    const purchases = movements
-      .filter((movement) => movement.accountId === account.id && isArsCardExpense(movement))
-      .sort((a, b) => a.date.localeCompare(b.date))
-    purchases.forEach((purchase) => remainingById.set(purchase.id, purchase.amount))
+    Object.values(Currency).forEach((currency) => {
+      const purchases = movements
+        .filter(
+          (movement) =>
+            movement.accountId === account.id &&
+            movement.type === MovementType.EXPENSE &&
+            cardCurrency(movement) === currency
+        )
+        .sort((a, b) => a.date.localeCompare(b.date))
+      purchases.forEach((purchase) => remainingById.set(purchase.id, purchase.amount))
 
-    movements
-      .filter(
-        (movement) =>
-          movement.accountId === account.id &&
-          movement.type === MovementType.CARD_PAYMENT &&
-          (movement.currency ?? Currency.ARS) === Currency.ARS
-      )
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .forEach((payment) => {
-        let available = payment.amount
-        for (const purchase of purchases) {
-          if (available <= 0) break
-          if (purchase.date > payment.date) break
-          const remaining = remainingById.get(purchase.id) ?? 0
-          if (remaining <= 0) continue
-          const applied = Math.min(remaining, available)
-          remainingById.set(purchase.id, remaining - applied)
-          available -= applied
-        }
-      })
+      movements
+        .filter(
+          (movement) =>
+            movement.accountId === account.id &&
+            movement.type === MovementType.CARD_PAYMENT &&
+            cardCurrency(movement) === currency
+        )
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .forEach((payment) => {
+          let available = payment.amount
+          for (const purchase of purchases) {
+            if (available <= 0) break
+            if (purchase.date > payment.date) break
+            const remaining = remainingById.get(purchase.id) ?? 0
+            if (remaining <= 0) continue
+            const applied = Math.min(remaining, available)
+            remainingById.set(purchase.id, remaining - applied)
+            available -= applied
+          }
+        })
+    })
   })
 
   return remainingById

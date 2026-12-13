@@ -2,13 +2,20 @@ import { Box, ButtonBase, Stack, Typography } from '@mui/material'
 import PaymentsIcon from '@mui/icons-material/Payments'
 import SavingsIcon from '@mui/icons-material/Savings'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
+import CalculateIcon from '@mui/icons-material/Calculate'
 import CreditCardIcon from '@mui/icons-material/CreditCard'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { MovementType } from '@/typings/domain/enums'
 import { organicColors, organicTypography } from '@/theme/tokens'
 import type { StepChooseTypeProps } from '../typings/props'
 
-const OPTIONS = [
+const OPTIONS: ReadonlyArray<{
+  type: MovementType | 'CALCULATE'
+  icon: typeof PaymentsIcon
+  title: string
+  subtitle: string
+  accent: { main: string; dark: string; tint: string }
+}> = [
   {
     type: MovementType.EXPENSE,
     icon: PaymentsIcon,
@@ -36,10 +43,20 @@ const OPTIONS = [
     title: 'Pagué la tarjeta',
     subtitle: 'Pago total o parcial de un resumen',
     accent: organicColors.blue
+  },
+  {
+    type: 'CALCULATE',
+    icon: CalculateIcon,
+    title: 'Calcular',
+    subtitle: 'Armá una cuenta rápida con los pagos de un mes (no se guarda)',
+    accent: organicColors.violet
   }
-] as const
+]
 
-export function StepChooseType({ onChoose }: StepChooseTypeProps): React.JSX.Element {
+export function StepChooseType({
+  onChoose,
+  onChooseCalculate
+}: StepChooseTypeProps): React.JSX.Element {
   return (
     <Stack spacing={0}>
       <Typography
@@ -56,7 +73,7 @@ export function StepChooseType({ onChoose }: StepChooseTypeProps): React.JSX.Ele
       {OPTIONS.map(({ type, icon: Icon, title, subtitle, accent }) => (
         <ButtonBase
           key={type}
-          onClick={() => onChoose(type)}
+          onClick={() => (type === 'CALCULATE' ? onChooseCalculate() : onChoose(type))}
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -65,7 +82,11 @@ export function StepChooseType({ onChoose }: StepChooseTypeProps): React.JSX.Ele
             mt: '-2px',
             border: `2px solid ${organicColors.neutral.border}`,
             textAlign: 'left',
-            '&:hover': { backgroundColor: '#f7f9f7', borderColor: organicColors.ink.main, zIndex: 1 }
+            '&:hover': {
+              backgroundColor: '#f7f9f7',
+              borderColor: organicColors.ink.main,
+              zIndex: 1
+            }
           }}
         >
           <Box
