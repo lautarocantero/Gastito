@@ -1,8 +1,8 @@
-import { format, parseISO, startOfDay } from 'date-fns'
-import { AccountType, Currency, MovementType, PaymentStatus } from '@/typings/domain/enums'
+import { parseISO } from 'date-fns'
+import { AccountType, MovementType, PaymentStatus } from '@/typings/domain/enums'
 import type { Account, Movement } from '@/typings/domain/types'
 import { computeNextClosingDate } from './computeNextClosingDate'
-import { computeNextDueDate } from './computeNextDueDate'
+import { resolveCardDisplayDate } from './resolveCardDisplayDate'
 
 export interface CardMovementCycle {
   displayDate: string
@@ -15,8 +15,8 @@ export interface CardMovementCycle {
 }
 
 /**
- * Card purchases are owed on the closing date of their cycle. Unpaid purchases whose closing
- * already passed roll over to the next closing; they stay pending until card payments cover them.
+ * Card purchases belong to the statement of their cycle. Once it closes they are paid on its due
+ * date; only if the due date passes unpaid do they roll over to the next closing.
  */
 export function resolveCardMovementCycle(
   movement: Movement,
@@ -26,7 +26,6 @@ export function resolveCardMovementCycle(
 ): CardMovementCycle | null {
   if (account?.type !== AccountType.CREDIT_CARD || !account.closingDay) return null
   if (movement.type !== MovementType.EXPENSE) return null
-  if ((movement.currency ?? Currency.ARS) !== Currency.ARS) return null
 
   const remaining = remainingById.get(movement.id) ?? movement.amount
   const ownClosingIso = computeNextClosingDate(account.closingDay, parseISO(movement.date), {
@@ -43,20 +42,12 @@ export function resolveCardMovementCycle(
     }
   }
 
-  const today = startOfDay(referenceDate)
-  const todayIso = format(today, 'yyyy-MM-dd')
-  const displayDate =
-    ownClosingIso >= todayIso
-      ? ownClosingIso
-      : computeNextClosingDate(account.closingDay, today, {
-          closingDayStartsNextCycle: account.closingDayStartsNextCycle
-        })
-  const ownDueIso = account.dueDay ? computeNextDueDate(ownClosingIso, account.dueDay) : null
+  const { displayDate, isOverdue } = resolveCardDisplayDate(account, movement.date, referenceDate)
   return {
     displayDate,
     ownClosingDate: ownClosingIso,
     status: PaymentStatus.PENDING,
     remaining,
-    isOverdue: ownDueIso != null && ownDueIso < todayIso
+    isOverdue
   }
 }

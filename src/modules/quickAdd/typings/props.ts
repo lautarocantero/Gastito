@@ -8,6 +8,7 @@ export type QuickAddModalProps = {
 
 export type StepChooseTypeProps = {
   onChoose: (type: MovementType) => void
+  onChooseCalculate: () => void
 }
 
 export type StepChooseFrequencyProps = {

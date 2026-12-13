@@ -7,7 +7,9 @@ import {
   format,
   parseISO,
   startOfDay,
-  subDays
+  startOfMonth,
+  subDays,
+  subMonths
 } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useAppSelector } from '@/store/hooks'
@@ -16,7 +18,16 @@ import { selectAllMovements } from '@/store/movements/movementsSelectors'
 import { selectAllDebts } from '@/store/debts/debtsSelectors'
 import { selectAllAccounts } from '@/store/accounts/accountsSelectors'
 import { selectAllCategories } from '@/store/categories/categoriesSelectors'
-import { AccountType, DebtDirection, DebtStatus, PaymentFrequency, PaymentKind, PaymentStatus, MovementType } from '@/typings/domain/enums'
+import {
+  AccountType,
+  Currency,
+  DebtDirection,
+  DebtStatus,
+  MovementType,
+  PaymentFrequency,
+  PaymentKind,
+  PaymentStatus
+} from '@/typings/domain/enums'
 import { resolvePaymentDisplayDate } from '@/utils/domain/resolvePaymentDisplayDate'
 import { allocateCardPayments } from '@/utils/domain/computeCardDebts'
 import { resolveCardMovementCycle } from '@/utils/domain/resolveCardMovementCycle'
@@ -31,7 +42,8 @@ import type {
   CalendarData,
   CalendarDayBadge,
   CalendarDayEvent,
-  FinalInstallmentSummary
+  FinalInstallmentSummary,
+  MonthItem
 } from './typings/types'
 
 export function useCalendarData(monthOffset = 0): CalendarData {
@@ -60,8 +72,11 @@ export function useCalendarData(monthOffset = 0): CalendarData {
     const incomesThisMonth = movements.filter(
       (movement) => movement.type === MovementType.INCOME && movement.date.startsWith(currentMonth)
     )
+    const paymentsById = new Map(payments.map((payment) => [payment.id, payment]))
+    // Un gasto de tarjeta que vino de un pago fijo ya pagado se muestra como compra del resumen,
+    // salvo que ese mismo pago siga como pagado (ahí el pago ya lo representa).
     const looseMovements = movements
-      .filter((movement) => movement.type !== MovementType.INCOME && movement.paymentId == null)
+      .filter((movement) => movement.type !== MovementType.INCOME)
       .map((movement) => {
         const cycle = resolveCardMovementCycle(
           movement,
@@ -75,12 +90,22 @@ export function useCalendarData(monthOffset = 0): CalendarData {
           displayDate: cycle?.displayDate ?? movement.date
         }
       })
+      .filter(({ movement, cycle }) => {
+        if (movement.paymentId == null) return true
+        if (cycle == null) return false
+        return paymentsById.get(movement.paymentId)?.status !== PaymentStatus.PAID
+      })
     const looseMovementsThisMonth = looseMovements.filter((entry) =>
       entry.displayDate.startsWith(currentMonth)
     )
 
     // Cuotas de deudas que vencen en el mes (solo lo que se paga ese mes, no el saldo total).
-    const debtInstallmentsThisMonth: { isoDate: string; amount: number; label: string }[] = []
+    const debtInstallmentsThisMonth: {
+      id: string
+      isoDate: string
+      amount: number
+      label: string
+    }[] = []
     debts
       .filter(
         (debt) =>
@@ -98,6 +123,7 @@ export function useCalendarData(monthOffset = 0): CalendarData {
         while (remaining > 0 && isoDate.slice(0, 7) <= currentMonth && guard < 400) {
           if (isoDate.startsWith(currentMonth)) {
             debtInstallmentsThisMonth.push({
+              id: `debt-${debt.id}-${isoDate}`,
               isoDate,
               amount: debt.installmentAmount as number,
               label: debt.name
@@ -120,8 +146,14 @@ export function useCalendarData(monthOffset = 0): CalendarData {
       }
     }
 
+    const isCardAccount = (accountId: string): boolean =>
+      accountsById.get(accountId)?.type === AccountType.CREDIT_CARD
+    const movementCurrency = (movement: { currency?: Currency; accountId: string }): Currency =>
+      movement.currency ?? accountsById.get(movement.accountId)?.currency ?? Currency.ARS
+
     paymentsThisMonth.forEach((payment) => {
       pushEvent(payment.displayDate, {
+        id: payment.id,
         kind:
           payment.kind === PaymentKind.DEPOSIT
             ? CalendarEventKind.INCOME
@@ -129,33 +161,54 @@ export function useCalendarData(monthOffset = 0): CalendarData {
               ? CalendarEventKind.PAID
               : CalendarEventKind.PENDING,
         amount: payment.amount,
+        currency: Currency.ARS,
         label: payment.concept,
+        source: 'payment',
+        isFixed: true,
+        isCard: isCardAccount(payment.accountId),
+        accountId: payment.accountId,
         isFinalInstallment: isFinalInstallmentPayment(payment)
       })
     })
     incomesThisMonth.forEach((movement) => {
       pushEvent(movement.date, {
+        id: movement.id,
         kind: CalendarEventKind.INCOME,
         amount: movement.amount,
-        label: resolveMovementConcept(movement, payments, categories)
+        currency: movementCurrency(movement),
+        label: resolveMovementConcept(movement, payments, categories),
+        source: 'movement',
+        isFixed: false,
+        isCard: false,
+        accountId: movement.accountId
       })
     })
     looseMovementsThisMonth.forEach(({ movement, cycle, displayDate }) => {
+      const isPending = cycle?.status === PaymentStatus.PENDING
       pushEvent(displayDate, {
-        kind:
-          cycle?.status === PaymentStatus.PENDING
-            ? CalendarEventKind.PENDING
-            : CalendarEventKind.PAID,
-        amount: movement.amount,
-        label: resolveMovementConcept(movement, payments, categories)
+        id: movement.id,
+        kind: isPending ? CalendarEventKind.PENDING : CalendarEventKind.PAID,
+        // Si se pagó una parte, en el día de vencimiento queda solo lo que falta.
+        amount: isPending ? (cycle?.remaining ?? movement.amount) : movement.amount,
+        currency: movementCurrency(movement),
+        label: resolveMovementConcept(movement, payments, categories),
+        source: 'movement',
+        isFixed: movement.paymentId != null,
+        isCard: cycle != null,
+        accountId: movement.accountId
       })
     })
 
     debtInstallmentsThisMonth.forEach((installment) => {
       pushEvent(installment.isoDate, {
+        id: installment.id,
         kind: CalendarEventKind.PENDING,
         amount: installment.amount,
-        label: `Cuota · ${installment.label}`
+        currency: Currency.ARS,
+        label: `Cuota · ${installment.label}`,
+        source: 'debt',
+        isFixed: false,
+        isCard: false
       })
     })
 
@@ -170,6 +223,16 @@ export function useCalendarData(monthOffset = 0): CalendarData {
     }
 
     const cardPaymentPeriodIsoDates = new Set<string>()
+    const sumEvents = (isoDate: string, accountId: string, currency: Currency): number =>
+      (eventsByIsoDate.get(isoDate) ?? [])
+        .filter(
+          (event) =>
+            event.accountId === accountId &&
+            event.currency === currency &&
+            event.kind !== CalendarEventKind.INCOME &&
+            event.isCard
+        )
+        .reduce((sum, event) => sum + event.amount, 0)
 
     accounts
       .filter(
@@ -177,50 +240,44 @@ export function useCalendarData(monthOffset = 0): CalendarData {
           account.type === AccountType.CREDIT_CARD && account.closingDay && account.dueDay
       )
       .forEach((account) => {
-        const closingIso = computeNextClosingDate(account.closingDay as number, today)
-        const dueIso = computeNextDueDate(closingIso, account.dueDay as number)
+        // Cierre del mes anterior (su vencimiento puede caer en este mes) y del mes en curso.
+        const monthStarts = [subMonths(startOfMonth(referenceDate), 1), startOfMonth(referenceDate)]
+        monthStarts.forEach((monthStart) => {
+          const closingIso = computeNextClosingDate(account.closingDay as number, monthStart)
+          const dueIso = computeNextDueDate(closingIso, account.dueDay as number)
 
-        if (closingIso.startsWith(currentMonth)) {
-          const paymentsTotal = paymentsWithDisplayDate
-            .filter(
-              (payment) =>
-                payment.accountId === account.id &&
-                payment.displayDate === closingIso &&
-                payment.kind !== PaymentKind.DEPOSIT
-            )
-            .reduce((sum, payment) => sum + payment.amount, 0)
-          const total = looseMovements
-            .filter(
-              (entry) =>
-                entry.cycle != null &&
-                entry.movement.accountId === account.id &&
-                entry.displayDate === closingIso
-            )
-            .reduce((sum, entry) => sum + entry.movement.amount, paymentsTotal)
-          pushBadge(closingIso, {
-            kind: CalendarBadgeKind.CARD_CLOSING,
-            label: `Cierre de tarjeta · ${account.name}`,
-            amount: total,
-            accountId: account.id,
-            accountName: account.name,
-            dueDate: dueIso
+          if (closingIso.startsWith(currentMonth)) {
+            pushBadge(closingIso, {
+              kind: CalendarBadgeKind.CARD_CLOSING,
+              label: `Cierre de tarjeta · ${account.name}`,
+              amount: sumEvents(closingIso, account.id, Currency.ARS),
+              usdAmount: sumEvents(closingIso, account.id, Currency.USD),
+              accountId: account.id,
+              accountName: account.name,
+              dueDate: dueIso
+            })
+          }
+
+          if (dueIso.startsWith(currentMonth)) {
+            pushBadge(dueIso, {
+              kind: CalendarBadgeKind.CARD_DUE,
+              label: `Vencimiento de tarjeta · ${account.name}`,
+              amount: sumEvents(dueIso, account.id, Currency.ARS),
+              usdAmount: sumEvents(dueIso, account.id, Currency.USD),
+              accountId: account.id,
+              accountName: account.name,
+              dueDate: dueIso
+            })
+          }
+
+          eachDayOfInterval({
+            start: addDays(parseISO(closingIso), 1),
+            end: subDays(parseISO(dueIso), 1)
           })
-        }
-
-        if (dueIso.startsWith(currentMonth)) {
-          pushBadge(dueIso, {
-            kind: CalendarBadgeKind.CARD_DUE,
-            label: `Vencimiento de tarjeta · ${account.name}`
-          })
-        }
-
-        eachDayOfInterval({
-          start: addDays(parseISO(closingIso), 1),
-          end: subDays(parseISO(dueIso), 1)
+            .map((date) => format(date, 'yyyy-MM-dd'))
+            .filter((isoDate) => isoDate.startsWith(currentMonth))
+            .forEach((isoDate) => cardPaymentPeriodIsoDates.add(isoDate))
         })
-          .map((date) => format(date, 'yyyy-MM-dd'))
-          .filter((isoDate) => isoDate.startsWith(currentMonth))
-          .forEach((isoDate) => cardPaymentPeriodIsoDates.add(isoDate))
       })
 
     eventsByIsoDate.forEach((events, isoDate) => {
@@ -237,21 +294,27 @@ export function useCalendarData(monthOffset = 0): CalendarData {
       cardPaymentPeriodIsoDates
     )
 
-    const expensesThisMonth = paymentsThisMonth.filter(
-      (payment) => payment.kind !== PaymentKind.DEPOSIT
-    )
-    const cardMovementsThisMonth = looseMovementsThisMonth.filter((entry) => entry.cycle != null)
-    const totalDue =
-      expensesThisMonth.reduce((total, payment) => total + payment.amount, 0) +
-      cardMovementsThisMonth.reduce((total, entry) => total + entry.movement.amount, 0) +
-      debtInstallmentsThisMonth.reduce((total, installment) => total + installment.amount, 0)
-    const paidSoFar =
-      expensesThisMonth
-        .filter((payment) => payment.status === PaymentStatus.PAID)
-        .reduce((total, payment) => total + payment.amount, 0) +
-      cardMovementsThisMonth
-        .filter((entry) => entry.cycle?.status === PaymentStatus.PAID)
-        .reduce((total, entry) => total + entry.movement.amount, 0)
+    const monthItems: MonthItem[] = []
+    eventsByIsoDate.forEach((events, isoDate) => {
+      events
+        // Solo lo que hay que pagar: sin ingresos ni gastos sueltos que ya salieron de una cuenta.
+        .filter(
+          (event) =>
+            event.kind !== CalendarEventKind.INCOME &&
+            !(event.source === 'movement' && !event.isCard)
+        )
+        .forEach((event) => monthItems.push({ ...event, isoDate }))
+    })
+    monthItems.sort((a, b) => a.isoDate.localeCompare(b.isoDate))
+
+    const sumItems = (predicate: (item: MonthItem) => boolean, currency: Currency): number =>
+      monthItems
+        .filter((item) => item.currency === currency && predicate(item))
+        .reduce((total, item) => total + item.amount, 0)
+    const isPaidItem = (item: MonthItem): boolean => item.kind === CalendarEventKind.PAID
+    const always = (): boolean => true
+    const totalDue = sumItems(always, Currency.ARS)
+    const paidSoFar = sumItems(isPaidItem, Currency.ARS)
 
     const finalInstallmentPayments: FinalInstallmentSummary[] = paymentsThisMonth
       .filter((payment) => isFinalInstallmentPayment(payment))
@@ -268,9 +331,12 @@ export function useCalendarData(monthOffset = 0): CalendarData {
       progress: {
         totalDue,
         paidSoFar,
+        totalDueUsd: sumItems(always, Currency.USD),
+        paidSoFarUsd: sumItems(isPaidItem, Currency.USD),
         progressPercent: totalDue > 0 ? Math.min(100, Math.round((paidSoFar / totalDue) * 100)) : 0
       },
-      finalInstallmentPayments
+      finalInstallmentPayments,
+      monthItems
     }
   }, [payments, movements, accounts, categories, debts, monthOffset])
 }

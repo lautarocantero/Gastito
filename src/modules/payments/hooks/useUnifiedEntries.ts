@@ -10,10 +10,11 @@ import { resolveOwnerLabel } from '@/utils/domain/resolveOwnerLabel'
 import { resolvePaymentDisplayDate } from '@/utils/domain/resolvePaymentDisplayDate'
 import { allocateCardPayments } from '@/utils/domain/computeCardDebts'
 import { resolveCardMovementCycle } from '@/utils/domain/resolveCardMovementCycle'
+import { resolveCardDisplayDate } from '@/utils/domain/resolveCardDisplayDate'
 import { resolveCardDates } from '@/utils/domain/resolveCardDates'
 import { resolveMovementConcept } from '@/utils/domain/resolveMovementConcept'
 import { resolveMovementDetail } from '@/utils/domain/resolveMovementDetail'
-import { Currency, PaymentStatus } from '@/typings/domain/enums'
+import { AccountType, Currency, MovementType, PaymentStatus } from '@/typings/domain/enums'
 import type { PaymentView, UnifiedEntry } from '../typings/types'
 import { t, useI18n } from '@/i18n'
 
@@ -42,13 +43,28 @@ export function useUnifiedEntries(): UnifiedEntry[] {
         ownerLabel: resolveOwnerLabel(payment.ownerType, payment.ownerId, members),
         categoryName: categoriesById.get(payment.categoryId)?.name ?? t('common.uncategorized'),
         displayDate,
-        cardDates: resolveCardDates(account, displayDate, payment.dueDate)
+        cardDates: resolveCardDates(
+          account,
+          account?.closingDay && payment.status === PaymentStatus.PENDING
+            ? resolveCardDisplayDate(account, payment.dueDate, new Date()).ownClosingDate
+            : displayDate,
+          payment.dueDate
+        )
       }
       return { ...view, origin: 'payment', isPast: displayDate < todayIso }
     })
 
+    const paymentsById = new Map(payments.map((payment) => [payment.id, payment]))
     const movementEntries: UnifiedEntry[] = movements
-      .filter((movement) => movement.paymentId == null)
+      .filter((movement) => {
+        if (movement.paymentId == null) return true
+        // Gasto de tarjeta de un pago fijo cuyo pago ya siguió: queda como compra del resumen.
+        return (
+          accountsById.get(movement.accountId)?.type === AccountType.CREDIT_CARD &&
+          movement.type === MovementType.EXPENSE &&
+          paymentsById.get(movement.paymentId)?.status !== PaymentStatus.PAID
+        )
+      })
       .map((movement) => {
         const cycle = resolveCardMovementCycle(
           movement,
@@ -64,7 +80,7 @@ export function useUnifiedEntries(): UnifiedEntry[] {
           cardDates: cycle
             ? resolveCardDates(
                 accountsById.get(movement.accountId),
-                cycle.isOverdue ? cycle.ownClosingDate : displayDate,
+                cycle.ownClosingDate,
                 movement.date
               )
             : undefined,

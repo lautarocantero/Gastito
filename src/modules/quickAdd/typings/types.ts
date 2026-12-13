@@ -9,6 +9,7 @@ export type UseQuickAddFormResult = {
   step: QuickAddStep
   selectedType: MovementType | null
   chooseType: (type: MovementType) => void
+  chooseCalculate: () => void
   chooseOneOff: () => void
   chooseRecurring: () => void
   goBack: () => void

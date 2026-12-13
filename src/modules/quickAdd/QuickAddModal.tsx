@@ -9,6 +9,7 @@ import { StepChooseType } from './steps/StepChooseType'
 import { StepChooseFrequency } from './steps/StepChooseFrequency'
 import { StepAmountAndDetails } from './steps/StepAmountAndDetails'
 import { StepCardPaymentDetails } from './steps/StepCardPaymentDetails'
+import { StepCalculator } from './steps/StepCalculator'
 import { StepIncomeDetails } from './steps/StepIncomeDetails'
 import { useQuickAddForm } from './useQuickAddForm'
 import type { QuickAddModalProps } from './typings/props'
@@ -20,6 +21,7 @@ export function QuickAddModal({ open, onClose }: QuickAddModalProps): React.JSX.
     step,
     selectedType,
     chooseType,
+    chooseCalculate,
     chooseOneOff,
     chooseRecurring,
     goBack,
@@ -45,7 +47,9 @@ export function QuickAddModal({ open, onClose }: QuickAddModalProps): React.JSX.
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth={isRecurringStep || isDetailsStep ? 'lg' : 'sm'}
+      maxWidth={
+        isRecurringStep || isDetailsStep ? 'lg' : step === QuickAddStep.CALCULATE ? 'md' : 'sm'
+      }
       aria-labelledby="quick-add-title"
     >
       <DialogHeader id="quick-add-title" onClose={onClose}>
@@ -65,7 +69,9 @@ export function QuickAddModal({ open, onClose }: QuickAddModalProps): React.JSX.
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
           Registrá cualquier pago, cobro o depósito, único o recurrente, desde acá.
         </Typography>
-        {step === QuickAddStep.CHOOSE_TYPE && <StepChooseType onChoose={chooseType} />}
+        {step === QuickAddStep.CHOOSE_TYPE && (
+          <StepChooseType onChoose={chooseType} onChooseCalculate={chooseCalculate} />
+        )}
         {step === QuickAddStep.CHOOSE_FREQUENCY && selectedType && (
           <StepChooseFrequency
             type={selectedType}
@@ -101,6 +107,7 @@ export function QuickAddModal({ open, onClose }: QuickAddModalProps): React.JSX.
               errorMessage={errorMessage}
             />
           ))}
+        {step === QuickAddStep.CALCULATE && <StepCalculator onBack={goBack} />}
         {isRecurringStep && selectedType && (
           <AddPaymentForm
             kind={recurringKind}
