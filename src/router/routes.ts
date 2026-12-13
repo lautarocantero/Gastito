@@ -9,6 +9,7 @@ export const ROUTES = {
   SAVINGS: '/ahorros',
   DEBTS: '/deudas-y-prestamos',
   REPORTS: '/informes',
+  CURRENCIES: '/monedas',
   SETTINGS: '/ajustes'
 } as const
 

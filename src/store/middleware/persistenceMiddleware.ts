@@ -45,7 +45,8 @@ const MUTATING_ACTION_PREFIXES = [
   'notifications/',
   'debts/',
   'savingsGoals/',
-  'savingsSnapshots/'
+  'savingsSnapshots/',
+  'workLogs/'
 ]
 
 const HYDRATE_ACTION_SUFFIX = /^hydrate/

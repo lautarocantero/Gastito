@@ -474,6 +474,7 @@ export function buildDemoVaultFile(): VaultFile {
         colorTag: '#7a5aa8'
       }
     ],
+    workLogs: [],
     savingsSnapshots: [
       {
         id: monthKey(subMonths(today, 5)),

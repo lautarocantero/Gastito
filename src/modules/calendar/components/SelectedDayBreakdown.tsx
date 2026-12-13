@@ -10,6 +10,7 @@ type Props = {
   events: CalendarDayEvent[]
   onlyFixed: boolean
   onToggleOnlyFixed: (next: boolean) => void
+  footer?: React.ReactNode
 }
 
 type Group = { key: string; label: string; events: CalendarDayEvent[] }
@@ -51,7 +52,8 @@ export function SelectedDayBreakdown({
   title,
   events,
   onlyFixed,
-  onToggleOnlyFixed
+  onToggleOnlyFixed,
+  footer
 }: Props): React.JSX.Element {
   const total = sumByCurrency(events)
   const groups = buildGroups(events)
@@ -135,6 +137,7 @@ export function SelectedDayBreakdown({
           )
         })}
       </Stack>
+      {footer}
     </Box>
   )
 }

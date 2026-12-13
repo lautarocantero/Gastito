@@ -17,6 +17,7 @@ const SCREEN_TITLES: Array<{ path: string; titleKey: string; parentPath?: string
   { path: ROUTES.SAVINGS, titleKey: 'nav.savings' },
   { path: ROUTES.DEBTS, titleKey: 'nav.debts' },
   { path: ROUTES.REPORTS, titleKey: 'nav.reports' },
+  { path: ROUTES.CURRENCIES, titleKey: 'nav.currencies' },
   { path: ROUTES.SETTINGS, titleKey: 'nav.settings' }
 ]
 

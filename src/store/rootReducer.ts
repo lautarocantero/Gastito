@@ -13,6 +13,7 @@ import { notificationsReducer } from './notifications/notificationsSlice'
 import { debtsReducer } from './debts/debtsSlice'
 import { savingsGoalsReducer } from './savingsGoals/savingsGoalsSlice'
 import { savingsSnapshotsReducer } from './savingsSnapshots/savingsSnapshotsSlice'
+import { workLogsReducer } from './workLogs/workLogsSlice'
 import { uiReducer } from './ui/uiSlice'
 
 export const rootReducer = combineReducers({
@@ -30,6 +31,7 @@ export const rootReducer = combineReducers({
   debts: debtsReducer,
   savingsGoals: savingsGoalsReducer,
   savingsSnapshots: savingsSnapshotsReducer,
+  workLogs: workLogsReducer,
   ui: uiReducer
 })
 

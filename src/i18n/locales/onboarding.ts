@@ -36,7 +36,7 @@ export const onboarding = {
     'onboarding.restoreFailed': 'No se pudo importar el respaldo',
 
     'onboarding.validation.householdKeyRequired': 'Ingresá la clave del hogar',
-    'onboarding.validation.householdKeyTooShort': 'La clave debe tener al menos 8 caracteres',
+    'onboarding.validation.householdKeyTooShort': 'La clave debe tener al menos 4 caracteres',
     'onboarding.validation.householdKeysDontMatch': 'Las claves no coinciden'
   },
   en: {
@@ -73,7 +73,7 @@ export const onboarding = {
     'onboarding.restoreFailed': 'Could not import the backup',
 
     'onboarding.validation.householdKeyRequired': 'Enter the household key',
-    'onboarding.validation.householdKeyTooShort': 'The key must be at least 8 characters long',
+    'onboarding.validation.householdKeyTooShort': 'The key must be at least 4 characters long',
     'onboarding.validation.householdKeysDontMatch': "The keys don't match"
   }
 } satisfies LocaleNamespace

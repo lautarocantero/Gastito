@@ -42,7 +42,8 @@ export function AddPaymentForm({
       installmentsTotal: undefined,
       installmentsPaid: undefined,
       kind,
-      amountMode: AmountMode.FIXED
+      amountMode: AmountMode.FIXED,
+      hourlyRate: undefined
     }
   })
 

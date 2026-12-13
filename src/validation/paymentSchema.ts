@@ -55,5 +55,7 @@ export const paymentSchema = z.object({
   attachments: z.array(attachmentMetaSchema),
   reminderEnabled: z.boolean().optional(),
   kind: z.nativeEnum(PaymentKind).default(PaymentKind.EXPENSE),
-  amountMode: z.nativeEnum(AmountMode).default(AmountMode.FIXED)
+  amountMode: z.nativeEnum(AmountMode).default(AmountMode.FIXED),
+  /** Dólares por hora (solo con `amountMode` HOURLY). */
+  hourlyRate: boundedNumber().positive().optional()
 })

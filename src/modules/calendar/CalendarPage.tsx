@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Button, IconButton, Stack, TextField, Typography } from '@mui/material'
 import Grid from '@mui/material/Grid2'
-import { format, parseISO } from 'date-fns'
+import { addMonths, endOfMonth, format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
@@ -35,6 +35,8 @@ import { formatMoneyPair } from '@/utils/formatting/formatMoneyPair'
 import { SelectedDayBreakdown, sumByCurrency } from './components/SelectedDayBreakdown'
 import { MonthOverviewCard } from './components/MonthOverviewCard'
 import { DayCashCard } from './components/DayCashCard'
+import { HoursGapLine } from './components/HoursGapLine'
+import { WorkHoursCard } from './components/WorkHoursCard'
 import { useDayCash } from './useDayCash'
 
 function formatSignedPair(ars: number, usd: number): string {
@@ -215,7 +217,8 @@ export function CalendarPage(): React.JSX.Element {
   const accounts = useAppSelector(selectAllAccounts)
   const { offset, goToPreviousMonth, goToNextMonth, canGoPrev, canGoNext } =
     useCalendarMonthOffset()
-  const { weeks, monthLabel, progress, finalInstallmentPayments } = useCalendarData(offset)
+  const { weeks, monthLabel, progress, finalInstallmentPayments, monthItems } =
+    useCalendarData(offset)
 
   const [range, setRange] = useState<TimelineRange>(DEFAULT_RANGE)
   const { summary, entries } = useCalendarTimelinePanel(offset, range)
@@ -304,6 +307,12 @@ export function CalendarPage(): React.JSX.Element {
     [selectedDay]
   )
 
+  const selectedDayOwed = useMemo(
+    () =>
+      sumByCurrency(selectedDayEvents.filter((event) => event.kind === CalendarEventKind.PENDING)),
+    [selectedDayEvents]
+  )
+
   const selectedDayCardTotal = useMemo(
     () =>
       sumByCurrency(
@@ -340,6 +349,13 @@ export function CalendarPage(): React.JSX.Element {
               events={selectedDayEvents}
               onlyFixed={onlyFixed}
               onToggleOnlyFixed={setOnlyFixed}
+              footer={
+                <HoursGapLine
+                  owedArs={selectedDayOwed.ars}
+                  owedUsd={selectedDayOwed.usd}
+                  untilIso={selectedDate}
+                />
+              }
             />
           )}
           {selectedDate && dayCash && (
@@ -487,7 +503,20 @@ export function CalendarPage(): React.JSX.Element {
             </Box>
           )}
 
-          {!selectedDate && <MonthOverviewCard monthLabel={monthLabel} progress={progress} />}
+          {!selectedDate && (
+            <MonthOverviewCard
+              monthLabel={monthLabel}
+              progress={progress}
+              monthItems={monthItems}
+              monthEndIso={format(endOfMonth(addMonths(new Date(), offset)), 'yyyy-MM-dd')}
+            />
+          )}
+          <WorkHoursCard
+            monthOffset={offset}
+            selectedDate={selectedDate}
+            owedArs={Math.max(0, progress.totalDue - progress.paidSoFar)}
+            owedUsd={Math.max(0, progress.totalDueUsd - progress.paidSoFarUsd)}
+          />
 
           <Stack
             spacing={2}

@@ -5,7 +5,8 @@ export const changeHouseholdKeyFormSchema = yup.object({
   newKey: yup
     .string()
     .required('validation.newKeyRequired')
-    .min(8, 'validation.keyTooShort'),
+    .min(4, 'validation.keyTooShort')
+    .max(10, 'validation.keyTooLong'),
   confirmNewKey: yup
     .string()
     .required('validation.confirmKeyRequired')

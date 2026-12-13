@@ -89,9 +89,13 @@ export function PaymentTableRow({
           />
         </TableCell>
       )}
-      {!hiddenColumns.has('method') && <TableCell>{isCard ? t('payments.method.card') : t('payments.method.cash')}</TableCell>}
+      {!hiddenColumns.has('method') && (
+        <TableCell>{isCard ? t('payments.method.card') : t('payments.method.cash')}</TableCell>
+      )}
       {!hiddenColumns.has('type') && (
-        <TableCell>{entry.recurring ? t('payments.type.recurring') : t('payments.type.oneOff')}</TableCell>
+        <TableCell>
+          {entry.recurring ? t('payments.type.recurring') : t('payments.type.oneOff')}
+        </TableCell>
       )}
       {!hiddenColumns.has('account') && <TableCell>{entry.accountName}</TableCell>}
       {!hiddenColumns.has('category') && <TableCell>{entry.categoryName}</TableCell>}
@@ -106,11 +110,13 @@ export function PaymentTableRow({
       )}
       {!hiddenColumns.has('mode') && (
         <TableCell>
-          {entry.amountMode === AmountMode.VARIABLE
-            ? t('payments.mode.variable')
-            : entry.amountMode === AmountMode.FIXED
-              ? t('payments.mode.fixed')
-              : '—'}
+          {entry.amountMode === AmountMode.HOURLY
+            ? t('payments.mode.hourly')
+            : entry.amountMode === AmountMode.VARIABLE
+              ? t('payments.mode.variable')
+              : entry.amountMode === AmountMode.FIXED
+                ? t('payments.mode.fixed')
+                : '—'}
         </TableCell>
       )}
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
@@ -138,7 +144,9 @@ export function PaymentTableRow({
         {payment &&
           (isPaid ? (
             <Tooltip
-              title={isDeposit ? t('payments.action.cancelDeposit') : t('payments.action.cancelPayment')}
+              title={
+                isDeposit ? t('payments.action.cancelDeposit') : t('payments.action.cancelPayment')
+              }
             >
               <span>
                 <IconButton
@@ -158,7 +166,9 @@ export function PaymentTableRow({
               <span>
                 <IconButton
                   aria-label={t(
-                    isDeposit ? 'payments.action.markCollectedItem' : 'payments.action.markPaidItem',
+                    isDeposit
+                      ? 'payments.action.markCollectedItem'
+                      : 'payments.action.markPaidItem',
                     { name: payment.concept }
                   )}
                   onClick={markAsPaid}

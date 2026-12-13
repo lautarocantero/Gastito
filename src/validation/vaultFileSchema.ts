@@ -9,6 +9,7 @@ import { readNotificationSchema } from './notificationSchema'
 import { debtSchema } from './debtSchema'
 import { savingsGoalSchema } from './savingsGoalSchema'
 import { savingsSnapshotSchema } from './savingsSnapshotSchema'
+import { workLogSchema } from './workLogSchema'
 import { categoryRuleSchema } from './categoryRuleSchema'
 
 export const vaultFileSchema = z.object({
@@ -24,5 +25,6 @@ export const vaultFileSchema = z.object({
   debts: z.array(debtSchema).default([]),
   savingsGoals: z.array(savingsGoalSchema).default([]),
   savingsSnapshots: z.array(savingsSnapshotSchema).default([]),
+  workLogs: z.array(workLogSchema).default([]),
   categoryRules: z.array(categoryRuleSchema).default([])
 })

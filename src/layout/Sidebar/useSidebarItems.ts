@@ -6,6 +6,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import SavingsIcon from '@mui/icons-material/Savings'
 import RequestQuoteIcon from '@mui/icons-material/RequestQuote'
 import BarChartIcon from '@mui/icons-material/BarChart'
+import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange'
 import SettingsIcon from '@mui/icons-material/Settings'
 import { ROUTES } from '@/router/routes'
 import { useMemo } from 'react'
@@ -22,6 +23,7 @@ const SIDEBAR_ITEMS: Array<Omit<SidebarItem, 'label'> & { labelKey: string }> = 
   { labelKey: 'nav.savings', path: ROUTES.SAVINGS, icon: SavingsIcon },
   { labelKey: 'nav.debts', path: ROUTES.DEBTS, icon: RequestQuoteIcon },
   { labelKey: 'nav.reports', path: ROUTES.REPORTS, icon: BarChartIcon },
+  { labelKey: 'nav.currencies', path: ROUTES.CURRENCIES, icon: CurrencyExchangeIcon },
   { labelKey: 'nav.settings', path: ROUTES.SETTINGS, icon: SettingsIcon }
 ]
 

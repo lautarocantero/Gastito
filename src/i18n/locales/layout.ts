@@ -24,6 +24,7 @@ export const layout = {
     'nav.savings': 'Ahorros e inversiones',
     'nav.debts': 'Deudas y préstamos',
     'nav.reports': 'Informes',
+    'nav.currencies': 'Monedas',
     'nav.settings': 'Configuración'
   },
   en: {
@@ -49,6 +50,7 @@ export const layout = {
     'nav.savings': 'Savings & investments',
     'nav.debts': 'Debts & loans',
     'nav.reports': 'Reports',
+    'nav.currencies': 'Currencies',
     'nav.settings': 'Settings'
   }
 } satisfies LocaleNamespace

@@ -28,7 +28,9 @@ export enum PaymentKind {
 
 export enum AmountMode {
   FIXED = 'FIXED',
-  VARIABLE = 'VARIABLE'
+  VARIABLE = 'VARIABLE',
+  /** Trabajo que se cobra por hora: se cargan las horas trabajadas en el calendario. */
+  HOURLY = 'HOURLY'
 }
 
 export enum MovementType {

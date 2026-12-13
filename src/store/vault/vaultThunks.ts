@@ -42,6 +42,7 @@ import { hydrateCategoryRules } from '@/store/categoryRules/categoryRulesSlice'
 import { hydrateReadNotifications } from '@/store/notifications/notificationsSlice'
 import { hydrateDebts } from '@/store/debts/debtsSlice'
 import { hydrateSavingsGoals } from '@/store/savingsGoals/savingsGoalsSlice'
+import { hydrateWorkLogs } from '@/store/workLogs/workLogsSlice'
 import { hydrateSavingsSnapshots } from '@/store/savingsSnapshots/savingsSnapshotsSlice'
 import { setPendingExit, setSaveStatus, showToast } from '@/store/ui/uiSlice'
 import { PendingExitReason, SaveStatus } from '@/store/ui/typings/enums'
@@ -107,6 +108,7 @@ function hydrateDomainSlices(dispatch: AppDispatch, vaultFile: VaultFile): void 
   dispatch(hydrateDebts(vaultFile.debts))
   dispatch(hydrateSavingsGoals(vaultFile.savingsGoals))
   dispatch(hydrateSavingsSnapshots(vaultFile.savingsSnapshots))
+  dispatch(hydrateWorkLogs(vaultFile.workLogs))
 }
 
 /** Borra los datos del hogar de la memoria (al bloquear / cerrar sesión). */

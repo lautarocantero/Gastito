@@ -42,6 +42,11 @@ const DebtsPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import('@/modules/reports/ReportsPage').then((module) => ({ default: module.ReportsPage }))
 )
+const CurrenciesPage = lazy(() =>
+  import('@/modules/currencies/CurrenciesPage').then((module) => ({
+    default: module.CurrenciesPage
+  }))
+)
 const SettingsPage = lazy(() =>
   import('@/modules/settings/SettingsPage').then((module) => ({ default: module.SettingsPage }))
 )
@@ -61,6 +66,7 @@ export function AppRouter(): React.JSX.Element {
             <Route path={ROUTES.SAVINGS} element={<SavingsPage />} />
             <Route path={ROUTES.DEBTS} element={<DebtsPage />} />
             <Route path={ROUTES.REPORTS} element={<ReportsPage />} />
+            <Route path={ROUTES.CURRENCIES} element={<CurrenciesPage />} />
             <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
             <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
           </Route>

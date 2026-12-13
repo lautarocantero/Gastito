@@ -40,7 +40,8 @@ export function EditPaymentForm({
       installmentsTotal: payment.installmentsTotal,
       installmentsPaid: payment.installmentsPaid,
       kind: payment.kind ?? PaymentKind.EXPENSE,
-      amountMode: payment.amountMode ?? AmountMode.FIXED
+      amountMode: payment.amountMode ?? AmountMode.FIXED,
+      hourlyRate: payment.hourlyRate
     }
   })
 

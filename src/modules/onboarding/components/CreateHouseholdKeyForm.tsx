@@ -52,7 +52,7 @@ export function CreateHouseholdKeyForm({
           inputRef={householdKeyRef}
           {...householdKeyField}
           error={Boolean(errors.householdKey)}
-          helperText={errors.householdKey ? t('onboarding.validation.householdKeyTooShort') : ' '}
+          helperText={errors.householdKey?.message ? t(errors.householdKey.message) : ' '}
           slotProps={{ htmlInput: { 'aria-required': true } }}
         />
         <PasswordField

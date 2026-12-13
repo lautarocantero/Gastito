@@ -4,7 +4,7 @@ import { useAppDispatch } from '@/store/hooks'
 import { addPayment } from '@/store/payments/paymentsSlice'
 import { showToast } from '@/store/ui/uiSlice'
 import { useLoader } from '@/hooks/shared/useLoader'
-import { OwnerType, PaymentKind, PaymentStatus } from '@/typings/domain/enums'
+import { AmountMode, OwnerType, PaymentKind, PaymentStatus } from '@/typings/domain/enums'
 import type { AddPaymentFormValues, UseCreatePaymentResult } from './typings/types'
 import { t } from '@/i18n'
 
@@ -34,14 +34,17 @@ export function useCreatePayment(kind: PaymentKind, onCreated: () => void): UseC
               installmentsPaid: values.installmentsPaid,
               attachments: [],
               kind,
-              amountMode: values.amountMode
+              amountMode: values.amountMode,
+              hourlyRate: values.amountMode === AmountMode.HOURLY ? values.hourlyRate : undefined
             })
           )
-          dispatch(showToast(
+          dispatch(
+            showToast(
               kind === PaymentKind.DEPOSIT
                 ? t('payments.toast.depositAdded')
                 : t('payments.toast.paymentAdded')
-            ))
+            )
+          )
           onCreated()
         },
         kind === PaymentKind.DEPOSIT

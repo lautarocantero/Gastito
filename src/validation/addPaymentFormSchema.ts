@@ -19,11 +19,16 @@ export const addPaymentFormSchema = z
     installmentsTotal: numberField(z.number().int().min(1).optional()),
     installmentsPaid: numberField(z.number().int().min(0).optional()),
     kind: z.nativeEnum(PaymentKind).default(PaymentKind.EXPENSE),
-    amountMode: z.nativeEnum(AmountMode).default(AmountMode.FIXED)
+    amountMode: z.nativeEnum(AmountMode).default(AmountMode.FIXED),
+    hourlyRate: numberField(z.number().positive().optional())
   })
   .refine((data) => data.ownerType !== OwnerType.MEMBER || Boolean(data.ownerId), {
     message: 'validation.paymentOwnerRequired',
     path: ['ownerId']
+  })
+  .refine((data) => data.amountMode !== AmountMode.HOURLY || (data.hourlyRate ?? 0) > 0, {
+    message: 'validation.hourlyRateRequired',
+    path: ['hourlyRate']
   })
   .refine((data) => data.amountMode !== AmountMode.FIXED || data.amount > 0, {
     message: 'validation.amountGreaterThanZero',

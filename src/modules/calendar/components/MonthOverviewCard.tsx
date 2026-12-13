@@ -5,11 +5,17 @@ import { useCryptoDollarRate } from '@/hooks/shared/useCryptoDollarRate'
 import { computeAvailableBalance, computeUsdBalance } from '@/utils/domain/computeAvailableBalance'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
 import { organicColors, organicTypography } from '@/theme/tokens'
-import type { MonthlyProgress } from '../typings/types'
+import { Currency } from '@/typings/domain/enums'
+import { CalendarEventKind } from '../typings/enums'
+import type { MonthItem, MonthlyProgress } from '../typings/types'
+import { HoursGapLine } from './HoursGapLine'
 
 type Props = {
   monthLabel: string
   progress: MonthlyProgress
+  monthItems: MonthItem[]
+  /** Último día del mes mostrado (ISO): las horas cargadas se cuentan hasta ahí. */
+  monthEndIso: string
 }
 
 type RowProps = { label: string; ars: number; usd: number; strong?: boolean; color?: string }
@@ -37,7 +43,12 @@ function Row({ label, ars, usd, strong = false, color }: RowProps): React.JSX.El
 }
 
 /** Cuánto hay en las cuentas, cuánto falta pagar en el mes y cuánto sobra o falta, por moneda. */
-export function MonthOverviewCard({ monthLabel, progress }: Props): React.JSX.Element {
+export function MonthOverviewCard({
+  monthLabel,
+  progress,
+  monthItems,
+  monthEndIso
+}: Props): React.JSX.Element {
   const accounts = useAppSelector(selectAllAccounts)
   const usdRate = useCryptoDollarRate()
   const haveArs = computeAvailableBalance(accounts)
@@ -47,6 +58,20 @@ export function MonthOverviewCard({ monthLabel, progress }: Props): React.JSX.El
   const leftArs = haveArs - owedArs
   const leftUsd = haveUsd - owedUsd
   const leftTotal = usdRate ? leftArs + leftUsd * usdRate : null
+  // Lo que falta pagar, separado en tarjeta, deudas/préstamos y el resto.
+  const pendingItems = monthItems.filter((item) => item.kind === CalendarEventKind.PENDING)
+  const sumPending = (predicate: (item: MonthItem) => boolean, currency: Currency): number =>
+    pendingItems
+      .filter((item) => item.currency === currency && predicate(item))
+      .reduce((total, item) => total + item.amount, 0)
+  const groups = [
+    { label: 'De tarjeta', test: (item: MonthItem): boolean => item.isCard },
+    { label: 'Deudas y préstamos', test: (item: MonthItem): boolean => item.source === 'debt' },
+    {
+      label: 'Otros pagos',
+      test: (item: MonthItem): boolean => !item.isCard && item.source !== 'debt'
+    }
+  ]
   const colorOf = (value: number): string =>
     value >= 0 ? organicColors.income.main : organicColors.overdue.main
 
@@ -90,6 +115,15 @@ export function MonthOverviewCard({ monthLabel, progress }: Props): React.JSX.El
         </Box>
         <Row label="Tenés en tus cuentas" ars={haveArs} usd={haveUsd} />
         <Row label="Te falta pagar" ars={owedArs} usd={owedUsd} />
+        {groups.map((group) => {
+          const ars = sumPending(group.test, Currency.ARS)
+          const usd = sumPending(group.test, Currency.USD)
+          return ars + usd > 0 ? (
+            <Box key={group.label} sx={{ pl: 2 }}>
+              <Row label={group.label} ars={ars} usd={usd} />
+            </Box>
+          ) : null
+        })}
         <Row
           label={leftArs >= 0 && leftUsd >= 0 ? 'Te sobra' : 'Te queda / te falta'}
           ars={leftArs}
@@ -98,6 +132,7 @@ export function MonthOverviewCard({ monthLabel, progress }: Props): React.JSX.El
           color={colorOf(Math.min(leftArs, leftUsd))}
         />
       </Stack>
+      <HoursGapLine owedArs={owedArs} owedUsd={owedUsd} untilIso={monthEndIso} />
       {leftTotal != null && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
           En total (dólar cripto a {formatCurrency(usdRate ?? 0)}):{' '}

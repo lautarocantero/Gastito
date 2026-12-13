@@ -91,7 +91,11 @@ export function PaymentFormFields({
               render={({ field }) => (
                 <TextField
                   fullWidth
-                  label={isDeposit ? t('payments.form.depositAccount') : t('payments.form.paymentAccount')}
+                  label={
+                    isDeposit
+                      ? t('payments.form.depositAccount')
+                      : t('payments.form.paymentAccount')
+                  }
                   select
                   value={field.value ?? ''}
                   onChange={(event) => {
@@ -242,19 +246,42 @@ export function PaymentFormFields({
                     label={t('payments.form.amountMode')}
                     select
                     value={field.value}
-                    onChange={field.onChange}
+                    onChange={(event) => {
+                      field.onChange(event)
+                      // Variable y por hora no cargan monto: no tiene que bloquear el guardado.
+                      if (event.target.value !== AmountMode.FIXED) setValue('amount', 0)
+                    }}
                   >
                     <MenuItem value={AmountMode.FIXED}>{t('payments.form.amountFixed')}</MenuItem>
-                    <MenuItem value={AmountMode.VARIABLE}>{t('payments.form.amountVariable')}</MenuItem>
+                    <MenuItem value={AmountMode.VARIABLE}>
+                      {t('payments.form.amountVariable')}
+                    </MenuItem>
+                    <MenuItem value={AmountMode.HOURLY}>{t('payments.form.amountHourly')}</MenuItem>
                   </TextField>
                 )}
               />
             </Grid>
           )}
-          {isDeposit && selectedAmountMode === AmountMode.VARIABLE ? (
+          {isDeposit && selectedAmountMode === AmountMode.HOURLY && (
+            <Grid size={12}>
+              <NumberField
+                fullWidth
+                label={t('payments.form.hourlyRate')}
+                {...register('hourlyRate', { setValueAs: parseAmountInput })}
+                error={Boolean(errors.hourlyRate)}
+                helperText={
+                  (errors.hourlyRate?.message && t(errors.hourlyRate.message)) ||
+                  t('payments.form.hourlyHint')
+                }
+              />
+            </Grid>
+          )}
+          {isDeposit && selectedAmountMode !== AmountMode.FIXED ? (
             <Grid size={12}>
               <Typography variant="body2" color="text.secondary">
-                {t('payments.form.variableHint')}
+                {selectedAmountMode === AmountMode.HOURLY
+                  ? t('payments.form.hourlyAmountHint')
+                  : t('payments.form.variableHint')}
               </Typography>
             </Grid>
           ) : (
@@ -287,7 +314,9 @@ export function PaymentFormFields({
                   label={t('payments.form.installmentsTotal')}
                   {...register('installmentsTotal', { setValueAs: parseAmountInput })}
                   error={Boolean(errors.installmentsTotal)}
-                  helperText={errors.installmentsTotal?.message && t(errors.installmentsTotal.message)}
+                  helperText={
+                    errors.installmentsTotal?.message && t(errors.installmentsTotal.message)
+                  }
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -296,7 +325,9 @@ export function PaymentFormFields({
                   label={t('payments.form.installmentsPaid')}
                   {...register('installmentsPaid', { setValueAs: parseAmountInput })}
                   error={Boolean(errors.installmentsPaid)}
-                  helperText={errors.installmentsPaid?.message && t(errors.installmentsPaid.message)}
+                  helperText={
+                    errors.installmentsPaid?.message && t(errors.installmentsPaid.message)
+                  }
                 />
               </Grid>
               {installmentsRemaining != null && (
