@@ -34,6 +34,8 @@ import { CalendarBadgeKind, CalendarEventKind } from './typings/enums'
 import { formatMoneyPair } from '@/utils/formatting/formatMoneyPair'
 import { SelectedDayBreakdown, sumByCurrency } from './components/SelectedDayBreakdown'
 import { MonthOverviewCard } from './components/MonthOverviewCard'
+import { DayCashCard } from './components/DayCashCard'
+import { useDayCash } from './useDayCash'
 
 function formatSignedPair(ars: number, usd: number): string {
   const part = (value: number, currency: 'ARS' | 'USD'): string =>
@@ -223,6 +225,7 @@ export function CalendarPage(): React.JSX.Element {
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [hoveredDate, setHoveredDate] = useState<string | null>(null)
   const [onlyFixed, setOnlyFixed] = useState(false)
+  const dayCash = useDayCash(selectedDate, offset)
 
   const entryRefs = useRef(new Map<string, HTMLLIElement>())
   const didInitialScroll = useRef(false)
@@ -337,6 +340,14 @@ export function CalendarPage(): React.JSX.Element {
               events={selectedDayEvents}
               onlyFixed={onlyFixed}
               onToggleOnlyFixed={setOnlyFixed}
+            />
+          )}
+          {selectedDate && dayCash && (
+            <DayCashCard
+              dayLabel={format(parseISO(selectedDate), "d 'de' MMMM", { locale: es })}
+              mode={dayCash.mode === 'today' ? 'today' : dayCash.mode}
+              cash={dayCash.cash}
+              owed={dayCash.owed}
             />
           )}
           {selectedDate ? (

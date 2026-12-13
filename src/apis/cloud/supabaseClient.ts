@@ -78,6 +78,8 @@ export function getSupabase(): CloudClient {
   if (!config) {
     throw new CloudConfigError()
   }
+  // Pide al navegador que no borre la sesión guardada por falta de espacio.
+  void navigator.storage?.persist?.()
   client = createClient<Database>(config.url, config.anonKey, {
     auth: {
       persistSession: true,

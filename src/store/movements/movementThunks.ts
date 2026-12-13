@@ -38,7 +38,7 @@ function applyMovementBalanceEffect(
         dispatch(
           updateAccount({
             ...sourceAccount,
-            balance: sourceAccount.balance - movement.amount * sign
+            balance: sourceAccount.balance - (movement.toAmount ?? movement.amount) * sign
           })
         )
       }
@@ -61,7 +61,7 @@ function applyMovementBalanceEffect(
       dispatch(
         updateAccount({
           ...destinationAccount,
-          balance: destinationAccount.balance + movement.amount * sign
+          balance: destinationAccount.balance + (movement.toAmount ?? movement.amount) * sign
         })
       )
     }

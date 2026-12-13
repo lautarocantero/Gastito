@@ -1,9 +1,11 @@
 import { VaultNotUnlockedError } from './errors'
 import type { Bytes } from './vaultCrypto'
+import { clearStoredVaultSession, persistVaultSession } from './vaultSessionPersistence'
 
 /**
- * Sesión del vault desbloqueado. Vive SOLO en memoria (scope de módulo): la clave AES
- * no es exportable y nunca se persiste. Se limpia al bloquear o al cerrar sesión.
+ * Sesión del vault desbloqueado. Vive en memoria (scope de módulo) y una copia en
+ * `sessionStorage` (solo esta pestaña) para sobrevivir a recargas. Se limpia al bloquear, al
+ * cerrar sesión o al cerrar la pestaña.
  */
 export type VaultSession = {
   userId: string
@@ -22,6 +24,10 @@ export function setVaultSession(next: VaultSession): void {
     session.fingerprint.fill(0)
   }
   session = next
+  void persistVaultSession(next).then(() => {
+    // Si se bloqueó mientras se guardaba, no puede quedar una clave huérfana.
+    if (session !== next) clearStoredVaultSession()
+  })
 }
 
 export function getVaultSession(): VaultSession | null {
@@ -40,4 +46,5 @@ export function clearVaultSession(): void {
     session.fingerprint.fill(0)
   }
   session = null
+  clearStoredVaultSession()
 }

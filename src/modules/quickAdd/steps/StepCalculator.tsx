@@ -48,7 +48,15 @@ export function StepCalculator({ onBack }: Props): React.JSX.Element {
   const [draftAmount, setDraftAmount] = useState('')
   const [draftQuantity, setDraftQuantity] = useState('1')
 
-  const { monthItems } = useCalendarData(offset)
+  const { monthItems: rawMonthItems } = useCalendarData(offset)
+  // Primero los pagos fijos; dentro de cada grupo, por fecha.
+  const monthItems = useMemo(
+    () =>
+      [...rawMonthItems].sort(
+        (a, b) => Number(b.isFixed) - Number(a.isFixed) || a.isoDate.localeCompare(b.isoDate)
+      ),
+    [rawMonthItems]
+  )
   const today = startOfDay(new Date())
 
   const togglePicked = (key: string, item: PickedItem, checked: boolean): void => {
@@ -100,7 +108,9 @@ export function StepCalculator({ onBack }: Props): React.JSX.Element {
   const totalUsd = sumBy(selected, Currency.USD)
   const leftArs = parseAmount(haveArs) - totalArs
   const leftUsd = parseAmount(haveUsd) - totalUsd
-  const hasUsd = totalUsd > 0 || parseAmount(haveUsd) > 0
+  // Sin monto cargado solo se muestra la suma: no hay con qué comparar.
+  const hasArsBudget = parseAmount(haveArs) > 0
+  const hasUsdBudget = parseAmount(haveUsd) > 0
   const resultColor = (value: number): string =>
     value >= 0 ? organicColors.income.main : organicColors.overdue.main
 
@@ -115,7 +125,7 @@ export function StepCalculator({ onBack }: Props): React.JSX.Element {
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
         <NumberField
-          label="Plata que voy a tener (pesos)"
+          label="Plata que voy a tener (pesos, opcional)"
           value={haveArs}
           onChange={(event) => setHaveArs(event.target.value)}
           placeholder="600000"
@@ -282,13 +292,15 @@ export function StepCalculator({ onBack }: Props): React.JSX.Element {
             {totalUsd > 0 ? ` + ${formatCurrency(totalUsd, 'USD')}` : ''}
           </Typography>
         </Stack>
-        <Stack direction="row" justifyContent="space-between">
-          <Typography>{leftArs >= 0 ? 'Te queda (pesos)' : 'Te falta (pesos)'}</Typography>
-          <Typography sx={{ fontWeight: 800, color: resultColor(leftArs) }}>
-            {formatCurrency(Math.abs(leftArs))}
-          </Typography>
-        </Stack>
-        {hasUsd && (
+        {hasArsBudget && (
+          <Stack direction="row" justifyContent="space-between">
+            <Typography>{leftArs >= 0 ? 'Te queda (pesos)' : 'Te falta (pesos)'}</Typography>
+            <Typography sx={{ fontWeight: 800, color: resultColor(leftArs) }}>
+              {formatCurrency(Math.abs(leftArs))}
+            </Typography>
+          </Stack>
+        )}
+        {hasUsdBudget && (
           <Stack direction="row" justifyContent="space-between">
             <Typography>{leftUsd >= 0 ? 'Te queda (dólares)' : 'Te falta (dólares)'}</Typography>
             <Typography sx={{ fontWeight: 800, color: resultColor(leftUsd) }}>

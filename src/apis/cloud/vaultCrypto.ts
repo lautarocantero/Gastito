@@ -105,7 +105,8 @@ export async function deriveVaultKey(
     )
   )
   try {
-    const aesKey = await subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, [
+    // Extraíble solo para poder guardarla en sessionStorage (ver vaultSessionPersistence).
+    const aesKey = await subtle.importKey('raw', bits, { name: 'AES-GCM' }, true, [
       'encrypt',
       'decrypt'
     ])

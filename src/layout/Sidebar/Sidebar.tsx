@@ -11,6 +11,7 @@ import { useAppSelector } from '@/store/hooks'
 import { selectIsDemoMode } from '@/store/vault/vaultSelectors'
 import { DemoModeExitButton } from '@/components/shared/DemoModeExitButton'
 import { LogoutButton } from '@/components/shared/LogoutButton'
+import { LockButton } from '@/components/shared/LockButton'
 import { SidebarItem } from './SidebarItem'
 import { useSidebarItems } from './useSidebarItems'
 import type { SidebarProps } from './typings/props'
@@ -148,6 +149,11 @@ export function Sidebar({
             {isDemoMode && (
               <ListItem disablePadding>
                 <DemoModeExitButton collapsed={collapsed} />
+              </ListItem>
+            )}
+            {!isDemoMode && (
+              <ListItem disablePadding>
+                <LockButton collapsed={collapsed} />
               </ListItem>
             )}
             <ListItem disablePadding>

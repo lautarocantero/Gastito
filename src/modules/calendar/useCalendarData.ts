@@ -38,6 +38,7 @@ import { computeNextInstallmentDate } from '@/utils/domain/computeNextInstallmen
 import { computeNextDueDate } from '@/utils/domain/computeNextDueDate'
 import { buildCalendarWeeks } from './buildCalendarWeeks'
 import { CalendarBadgeKind, CalendarEventKind } from './typings/enums'
+import type { Account, Category, Debt, Movement, Payment } from '@/typings/domain/types'
 import type {
   CalendarData,
   CalendarDayBadge,
@@ -46,14 +47,36 @@ import type {
   MonthItem
 } from './typings/types'
 
-export function useCalendarData(monthOffset = 0): CalendarData {
+export type CalendarSourceData = {
+  payments: Payment[]
+  movements: Movement[]
+  accounts: Account[]
+  debts: Debt[]
+  categories: Category[]
+}
+
+export function useCalendarSourceData(): CalendarSourceData {
   const payments = useAppSelector(selectAllPayments)
   const movements = useAppSelector(selectAllMovements)
   const accounts = useAppSelector(selectAllAccounts)
   const debts = useAppSelector(selectAllDebts)
   const categories = useAppSelector(selectAllCategories)
+  return useMemo(
+    () => ({ payments, movements, accounts, debts, categories }),
+    [payments, movements, accounts, debts, categories]
+  )
+}
 
-  return useMemo(() => {
+export function useCalendarData(monthOffset = 0): CalendarData {
+  const source = useCalendarSourceData()
+  return useMemo(() => computeCalendarData(source, monthOffset), [source, monthOffset])
+}
+
+export function computeCalendarData(
+  { payments, movements, accounts, debts, categories }: CalendarSourceData,
+  monthOffset: number
+): CalendarData {
+  {
     const today = startOfDay(new Date())
     const referenceDate = addMonths(today, monthOffset)
     const currentMonth = format(referenceDate, 'yyyy-MM')
@@ -338,5 +361,5 @@ export function useCalendarData(monthOffset = 0): CalendarData {
       finalInstallmentPayments,
       monthItems
     }
-  }, [payments, movements, accounts, categories, debts, monthOffset])
+  }
 }

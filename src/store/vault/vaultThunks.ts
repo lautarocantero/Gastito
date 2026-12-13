@@ -4,6 +4,7 @@ import {
   vaultExists,
   createVaultFile,
   unlockVaultFile,
+  restoreStoredVaultFile,
   lockVaultFile,
   changeHouseholdKey as changeHouseholdKeyApi,
   exportVaultBackup as exportVaultBackupApi,
@@ -144,9 +145,30 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   })
 }
 
-export const checkVaultExistsThunk = thunkTypes('vault/checkExists', async () => {
-  return withTimeout(vaultExists(), VAULT_CHECK_TIMEOUT_MS)
-})
+export type VaultCheckResult = 'missing' | 'locked' | 'unlocked'
+
+/**
+ * Consulta si la cuenta tiene vault. Si en esta pestaña ya se había desbloqueado (recarga de
+ * página), lo reabre con la clave guardada en la pestaña sin pedirla de nuevo.
+ */
+export const checkVaultExistsThunk = thunkTypes(
+  'vault/checkExists',
+  async (_: void, { dispatch }): Promise<VaultCheckResult> => {
+    const exists = await withTimeout(vaultExists(), VAULT_CHECK_TIMEOUT_MS)
+    if (!exists) return 'missing'
+    const rawVaultFile = await withTimeout(restoreStoredVaultFile(), VAULT_CHECK_TIMEOUT_MS)
+    if (rawVaultFile == null) return 'locked'
+    try {
+      const { vaultFile, repaired } = parseVaultFile(rawVaultFile)
+      hydrateDomainSlices(dispatch, vaultFile)
+      notifyIfRepaired(dispatch, repaired)
+      return 'unlocked'
+    } catch {
+      await lockVaultFile()
+      return 'locked'
+    }
+  }
+)
 
 /*
  * Los thunks que reciben la clave del hogar la reciben envuelta en `Sensitive`, para que

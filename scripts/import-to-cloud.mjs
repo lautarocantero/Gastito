@@ -298,6 +298,7 @@ export function applyImport(vault, data) {
       date: item.date,
       accountId: account.id,
       ...(destination ? { toAccountId: destination.id } : {}),
+      ...(typeof item.toAmount === 'number' && item.toAmount > 0 ? { toAmount: item.toAmount } : {}),
       ...(item.category ? { categoryId: resolveCategory(item.category) } : {}),
       ownerType: 'HOUSEHOLD',
       ...(item.payment ? { paymentId: ID('payment', item.payment) } : {}),

@@ -29,6 +29,11 @@ import {
   setVaultSession
 } from './cloud/vaultSession'
 import { downloadBlob, pickFile } from './cloud/browserFiles'
+import {
+  clearStoredVaultSession,
+  decodeStoredVaultKey,
+  readStoredVaultSession
+} from './cloud/vaultSessionPersistence'
 
 /**
  * Vault en la nube: una fila por usuario en `vaults` con el `VaultEnvelope` cifrado en
@@ -144,6 +149,44 @@ export async function downloadRemoteVault(): Promise<{ vaultJson: unknown; versi
   }
   const vaultJson = parseJson(await decryptVaultEnvelope(remote.envelope, currentSession.aesKey))
   return { vaultJson, version: remote.version }
+}
+
+/**
+ * Reabre el vault con la clave que quedó en esta pestaña (recarga de página), sin pedir la
+ * clave del hogar. Devuelve `null` si no hay clave guardada o ya no sirve (otro usuario, la clave
+ * del hogar cambió): ahí se pide la clave normalmente.
+ */
+export async function restoreStoredVaultFile(): Promise<unknown | null> {
+  const stored = readStoredVaultSession()
+  if (!stored) return null
+  try {
+    const userId = await requireCurrentUserId()
+    if (userId !== stored.userId) throw new InvalidHouseholdKeyError()
+    const remote = await fetchRemoteVaultForUser(userId)
+    if (!remote || remote.envelope.salt !== stored.salt) throw new InvalidHouseholdKeyError()
+    const { rawKey, fingerprint, salt } = decodeStoredVaultKey(stored)
+    const aesKey = await globalThis.crypto.subtle.importKey(
+      'raw',
+      rawKey,
+      { name: 'AES-GCM' },
+      true,
+      ['encrypt', 'decrypt']
+    )
+    rawKey.fill(0)
+    const vaultJson = parseJson(await decryptVaultEnvelope(remote.envelope, aesKey))
+    setVaultSession({
+      userId,
+      aesKey,
+      fingerprint,
+      salt,
+      iterations: stored.iterations,
+      version: remote.version
+    })
+    return vaultJson
+  } catch {
+    clearStoredVaultSession()
+    return null
+  }
 }
 
 export async function lockVaultFile(): Promise<void> {

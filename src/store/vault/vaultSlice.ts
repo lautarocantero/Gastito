@@ -30,7 +30,13 @@ const vaultSlice = createSlice({
         // Si mientras tanto entró a la demo, no se lo saca.
         if (state.status === VaultStatus.DEMO) return
         state.error = null
-        state.status = action.payload ? VaultStatus.LOCKED : VaultStatus.NOT_CREATED
+        state.status =
+          action.payload === 'unlocked'
+            ? VaultStatus.UNLOCKED
+            : action.payload === 'locked'
+              ? VaultStatus.LOCKED
+              : VaultStatus.NOT_CREATED
+        state.lockReason = null
       })
       .addCase(checkVaultExistsThunk.rejected, (state, action) => {
         if (state.status === VaultStatus.DEMO) return
