@@ -3,11 +3,10 @@ import { addMonths, endOfMonth, format, startOfDay, startOfMonth } from 'date-fn
 import { useUnifiedEntries } from '@/modules/payments/hooks/useUnifiedEntries'
 import type { UnifiedEntry } from '@/modules/payments/typings/types'
 import type { TimelineRange } from '@/modules/timeline/typings/types'
-import type { FlowSummary } from '@/typings/domain/types'
-import { computeEntriesFlowSummary } from './computeEntriesFlowSummary'
+import { computeEntriesFlowSummary, type EntriesFlowSummary } from './computeEntriesFlowSummary'
 
 export type CalendarTimelinePanelData = {
-  summary: FlowSummary
+  summary: EntriesFlowSummary
   entries: UnifiedEntry[]
 }
 

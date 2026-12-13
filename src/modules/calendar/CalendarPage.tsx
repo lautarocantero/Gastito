@@ -35,6 +35,14 @@ import { formatMoneyPair } from '@/utils/formatting/formatMoneyPair'
 import { SelectedDayBreakdown, sumByCurrency } from './components/SelectedDayBreakdown'
 import { MonthOverviewCard } from './components/MonthOverviewCard'
 
+function formatSignedPair(ars: number, usd: number): string {
+  const part = (value: number, currency: 'ARS' | 'USD'): string =>
+    `${value >= 0 ? '+' : '−'} ${formatCurrency(Math.abs(value), currency)}`
+  if (usd === 0) return part(ars, 'ARS')
+  if (ars === 0) return part(usd, 'USD')
+  return `${part(ars, 'ARS')} · ${part(usd, 'USD')}`
+}
+
 const DEFAULT_RANGE: TimelineRange = { from: null, to: null }
 
 type StatTileProps = {
@@ -268,7 +276,7 @@ export function CalendarPage(): React.JSX.Element {
     didInitialScroll.current = false
   }, [offset])
 
-  const isDifferencePositive = summary.difference >= 0
+  const isDifferencePositive = summary.difference.ars >= 0 && summary.difference.usd >= 0
 
   const selectedDay = useMemo(() => {
     if (!selectedDate) return null
@@ -402,7 +410,7 @@ export function CalendarPage(): React.JSX.Element {
               <StatTile
                 icon={<AddCircleOutlineIcon />}
                 label="Entró"
-                value={`+ ${formatCurrency(summary.totalIn)}`}
+                value={`+ ${formatMoneyPair(summary.totalIn.ars, summary.totalIn.usd)}`}
                 valueColor={organicColors.income.main}
                 background={organicColors.income.tint}
                 border={organicColors.income.border}
@@ -412,7 +420,7 @@ export function CalendarPage(): React.JSX.Element {
               <StatTile
                 icon={<BalanceIcon />}
                 label="Diferencia"
-                value={`${isDifferencePositive ? '+' : '−'} ${formatCurrency(Math.abs(summary.difference))}`}
+                value={formatSignedPair(summary.difference.ars, summary.difference.usd)}
                 valueColor={
                   isDifferencePositive ? organicColors.income.main : organicColors.overdue.main
                 }
@@ -424,7 +432,7 @@ export function CalendarPage(): React.JSX.Element {
               <StatTile
                 icon={<RemoveCircleOutlineIcon />}
                 label="Salió"
-                value={`− ${formatCurrency(summary.totalOut)}`}
+                value={`− ${formatMoneyPair(summary.totalOut.ars, summary.totalOut.usd)}`}
                 valueColor={organicColors.orange.dark}
                 background={organicColors.orange.tint}
                 border="#f2d9c8"
