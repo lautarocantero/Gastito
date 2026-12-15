@@ -1,5 +1,5 @@
 import type { CardDebt } from '@/utils/domain/computeCardDebts'
-import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form'
+import type { UseFormReturn } from 'react-hook-form'
 import type { Debt } from '@/typings/domain/types'
 import type { AddDebtFormValues, DebtsSummary, DebtView } from './types'
 
@@ -15,10 +15,7 @@ export type DebtRowProps = {
 }
 
 export type DebtFormFieldsProps = {
-  register: UseFormRegister<AddDebtFormValues>
-  control: Control<AddDebtFormValues>
-  errors: FieldErrors<AddDebtFormValues>
-  selectedOwnerType: AddDebtFormValues['ownerType']
+  form: UseFormReturn<AddDebtFormValues>
   hasInstallments: boolean
   onToggleInstallments: (value: boolean) => void
 }

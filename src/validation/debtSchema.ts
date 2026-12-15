@@ -17,6 +17,8 @@ export const debtSchema = z.object({
   installmentsPaid: boundedNumber().int().min(0).optional(),
   frequency: z.nativeEnum(PaymentFrequency).optional(),
   nextInstallmentDate: z.string().optional(),
+  /** Vencimiento de la cuota 1; con la frecuencia define la fecha de cada cuota. */
+  firstInstallmentDate: z.string().optional(),
   startDate: z.string().optional(),
   ownerType: z.nativeEnum(OwnerType),
   ownerId: z.string().optional(),

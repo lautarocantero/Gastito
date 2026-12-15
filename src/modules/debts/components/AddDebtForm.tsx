@@ -3,7 +3,7 @@ import { Alert, Box, Button, Stack } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { addDebtFormSchema } from '@/validation/addDebtFormSchema'
-import { DebtDirection, OwnerType } from '@/typings/domain/enums'
+import { DebtDirection, OwnerType, PaymentFrequency } from '@/typings/domain/enums'
 import { DebtFormFields } from './DebtFormFields'
 import type { AddDebtFormProps } from '../typings/props'
 import type { AddDebtFormValues } from '../typings/types'
@@ -15,13 +15,7 @@ export function AddDebtForm({
   errorMessage
 }: AddDebtFormProps): React.JSX.Element {
   const [hasInstallments, setHasInstallments] = useState(false)
-  const {
-    register,
-    handleSubmit,
-    watch,
-    control,
-    formState: { errors }
-  } = useForm<AddDebtFormValues>({
+  const form = useForm<AddDebtFormValues>({
     resolver: zodResolver(addDebtFormSchema),
     defaultValues: {
       direction: DebtDirection.OWED_BY_HOUSEHOLD,
@@ -30,10 +24,12 @@ export function AddDebtForm({
       principal: undefined,
       outstandingBalance: undefined,
       rateAnnual: undefined,
-      installmentAmount: undefined,
+      installmentAmountsList: [],
+      sameAmounts: false,
       installmentsTotal: undefined,
       installmentsPaid: undefined,
-      nextInstallmentDate: '',
+      frequency: PaymentFrequency.MONTHLY,
+      firstInstallmentDate: '',
       startDate: '',
       ownerType: OwnerType.HOUSEHOLD,
       ownerId: '',
@@ -42,16 +38,17 @@ export function AddDebtForm({
     }
   })
 
-  const selectedOwnerType = watch('ownerType')
-
   return (
-    <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+    <Box
+      component="form"
+      onSubmit={form.handleSubmit((values) =>
+        onSubmit(hasInstallments ? values : { ...values, installmentsTotal: undefined })
+      )}
+      noValidate
+    >
       <Stack spacing={3}>
         <DebtFormFields
-          register={register}
-          control={control}
-          errors={errors}
-          selectedOwnerType={selectedOwnerType}
+          form={form}
           hasInstallments={hasInstallments}
           onToggleInstallments={setHasInstallments}
         />

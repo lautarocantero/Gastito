@@ -344,6 +344,7 @@ export function applyImport(vault, data) {
     const [debt] = found
     if (item.installmentAmounts !== undefined) debt.installmentAmounts = item.installmentAmounts
     if (item.nextInstallmentDate !== undefined) debt.nextInstallmentDate = item.nextInstallmentDate
+    if (item.firstInstallmentDate !== undefined) debt.firstInstallmentDate = item.firstInstallmentDate
     report.added.push(`Deuda "${debt.name}" actualizada: ${Object.keys(item).filter((k) => k !== 'match').join(', ')}`)
   }
 

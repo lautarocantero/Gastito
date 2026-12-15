@@ -3,9 +3,9 @@ import { useAppDispatch } from '@/store/hooks'
 import { updateDebt } from '@/store/debts/debtsSlice'
 import { showToast } from '@/store/ui/uiSlice'
 import { useLoader } from '@/hooks/shared/useLoader'
-import { OwnerType } from '@/typings/domain/enums'
+import { DebtStatus, OwnerType } from '@/typings/domain/enums'
 import type { Debt } from '@/typings/domain/types'
-import { parseInstallmentAmounts } from '@/utils/domain/debtInstallments'
+import { buildInstallmentFields } from '@/utils/domain/debtInstallments'
 import type { AddDebtFormValues, UseUpdateDebtResult } from './typings/types'
 
 export function useUpdateDebt(debt: Debt, onUpdated: () => void): UseUpdateDebtResult {
@@ -15,6 +15,10 @@ export function useUpdateDebt(debt: Debt, onUpdated: () => void): UseUpdateDebtR
   const submit = useCallback(
     (values: AddDebtFormValues) => {
       run(async () => {
+        const installmentFields = buildInstallmentFields(values)
+        const isPaidOff =
+          installmentFields.installmentsTotal !== undefined &&
+          (installmentFields.installmentsPaid ?? 0) >= installmentFields.installmentsTotal
         dispatch(
           updateDebt({
             ...debt,
@@ -22,18 +26,18 @@ export function useUpdateDebt(debt: Debt, onUpdated: () => void): UseUpdateDebtR
             name: values.name,
             counterparty: values.counterparty,
             principal: values.principal,
-            outstandingBalance: values.outstandingBalance,
             rateAnnual: values.rateAnnual || undefined,
-            installmentAmount: values.installmentAmount || undefined,
-            installmentAmounts: parseInstallmentAmounts(values.installmentAmountsText ?? ''),
-            installmentsTotal: values.installmentsTotal || undefined,
-            installmentsPaid: values.installmentsPaid || undefined,
+            ...installmentFields,
             frequency: values.frequency,
-            nextInstallmentDate: values.nextInstallmentDate || undefined,
             startDate: values.startDate || undefined,
             ownerType: values.ownerType,
             ownerId: values.ownerType === OwnerType.MEMBER ? values.ownerId : undefined,
             reminderEnabled: values.reminderEnabled,
+            status: isPaidOff
+              ? DebtStatus.PAID_OFF
+              : debt.status === DebtStatus.PAID_OFF
+                ? DebtStatus.ACTIVE
+                : debt.status,
             notes: values.notes || undefined
           })
         )

@@ -3,7 +3,7 @@ import { Alert, Box, Button, Stack } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { addDebtFormSchema } from '@/validation/addDebtFormSchema'
-import { formatInstallmentAmounts } from '@/utils/domain/debtInstallments'
+import { debtInstallmentTexts, resolveFirstInstallmentDate } from '@/utils/domain/debtInstallments'
 import { DebtFormFields } from './DebtFormFields'
 import type { EditDebtFormProps } from '../typings/props'
 import type { AddDebtFormValues } from '../typings/types'
@@ -16,13 +16,7 @@ export function EditDebtForm({
   errorMessage
 }: EditDebtFormProps): React.JSX.Element {
   const [hasInstallments, setHasInstallments] = useState(Boolean(debt.installmentsTotal))
-  const {
-    register,
-    handleSubmit,
-    watch,
-    control,
-    formState: { errors }
-  } = useForm<AddDebtFormValues>({
+  const form = useForm<AddDebtFormValues>({
     resolver: zodResolver(addDebtFormSchema),
     defaultValues: {
       direction: debt.direction,
@@ -31,12 +25,12 @@ export function EditDebtForm({
       principal: debt.principal,
       outstandingBalance: debt.outstandingBalance,
       rateAnnual: debt.rateAnnual,
-      installmentAmount: debt.installmentAmount,
-      installmentAmountsText: formatInstallmentAmounts(debt.installmentAmounts),
+      installmentAmountsList: debtInstallmentTexts(debt),
+      sameAmounts: false,
+      firstInstallmentDate: resolveFirstInstallmentDate(debt),
       installmentsTotal: debt.installmentsTotal,
       installmentsPaid: debt.installmentsPaid,
       frequency: debt.frequency,
-      nextInstallmentDate: debt.nextInstallmentDate ?? '',
       startDate: debt.startDate ?? '',
       ownerType: debt.ownerType,
       ownerId: debt.ownerId ?? '',
@@ -45,16 +39,17 @@ export function EditDebtForm({
     }
   })
 
-  const selectedOwnerType = watch('ownerType')
-
   return (
-    <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+    <Box
+      component="form"
+      onSubmit={form.handleSubmit((values) =>
+        onSubmit(hasInstallments ? values : { ...values, installmentsTotal: undefined })
+      )}
+      noValidate
+    >
       <Stack spacing={3}>
         <DebtFormFields
-          register={register}
-          control={control}
-          errors={errors}
-          selectedOwnerType={selectedOwnerType}
+          form={form}
           hasInstallments={hasInstallments}
           onToggleInstallments={setHasInstallments}
         />

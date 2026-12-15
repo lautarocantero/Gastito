@@ -14,9 +14,7 @@ export function resolveDebtConditionText(debt: Debt): string {
   }
   if (debt.installmentsTotal) {
     const remaining = Math.max(debt.installmentsTotal - (debt.installmentsPaid ?? 0), 0)
-    parts.push(
-      t('format.debt.installmentsRemaining', { remaining, total: debt.installmentsTotal })
-    )
+    parts.push(t('format.debt.installmentsRemaining', { remaining, total: debt.installmentsTotal }))
   }
   const frequencyLabel = resolveFrequencyLabel(debt.frequency)
   if (frequencyLabel) {

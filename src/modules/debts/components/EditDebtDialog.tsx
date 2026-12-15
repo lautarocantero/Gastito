@@ -15,7 +15,7 @@ export function EditDebtDialog({ debt, open, onClose }: EditDebtDialogProps): Re
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth="md"
+      maxWidth="lg"
       aria-labelledby="edit-debt-title"
     >
       <DialogHeader id="edit-debt-title" onClose={onClose}>

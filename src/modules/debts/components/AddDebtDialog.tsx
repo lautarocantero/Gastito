@@ -15,7 +15,7 @@ export function AddDebtDialog({ open, onClose }: AddDebtDialogProps): React.JSX.
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth="md"
+      maxWidth="lg"
       aria-labelledby="add-debt-title"
     >
       <DialogHeader id="add-debt-title" onClose={onClose}>

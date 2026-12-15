@@ -12,8 +12,9 @@ export const addDebtFormSchema = z
       z.number({ message: 'validation.outstandingBalanceRequired' }).nonnegative()
     ),
     rateAnnual: numberField(z.number().nonnegative().optional()),
-    installmentAmount: numberField(z.number().nonnegative().optional()),
-    installmentAmountsText: z.string().optional(),
+    installmentAmountsList: z.array(z.string()).optional(),
+    sameAmounts: z.boolean().optional(),
+    firstInstallmentDate: z.string().optional(),
     installmentsTotal: numberField(z.number().int().min(1).optional()),
     installmentsPaid: numberField(z.number().int().min(0).optional()),
     frequency: z.nativeEnum(PaymentFrequency).optional(),
