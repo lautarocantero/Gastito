@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
+import { resolveInstallmentAmount } from './debtInstallments'
 import type { Debt } from '@/typings/domain/types'
 import { DebtStatus } from '@/typings/domain/enums'
 import type { ReminderNotification } from '@shared/vaultEnvelope.types'
@@ -22,7 +23,7 @@ export function computeDueDebtReminders(
       paymentId: debt.id,
       concept: debt.name,
       dueDate: debt.nextInstallmentDate as string,
-      amount: debt.installmentAmount ?? debt.outstandingBalance,
+      amount: resolveInstallmentAmount(debt, debt.installmentsPaid ?? 0) ?? debt.outstandingBalance,
       kind: 'debt' as const
     }))
 }

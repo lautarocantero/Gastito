@@ -5,6 +5,7 @@ import { showToast } from '@/store/ui/uiSlice'
 import { useLoader } from '@/hooks/shared/useLoader'
 import { OwnerType } from '@/typings/domain/enums'
 import type { Debt } from '@/typings/domain/types'
+import { parseInstallmentAmounts } from '@/utils/domain/debtInstallments'
 import type { AddDebtFormValues, UseUpdateDebtResult } from './typings/types'
 
 export function useUpdateDebt(debt: Debt, onUpdated: () => void): UseUpdateDebtResult {
@@ -24,6 +25,7 @@ export function useUpdateDebt(debt: Debt, onUpdated: () => void): UseUpdateDebtR
             outstandingBalance: values.outstandingBalance,
             rateAnnual: values.rateAnnual || undefined,
             installmentAmount: values.installmentAmount || undefined,
+            installmentAmounts: parseInstallmentAmounts(values.installmentAmountsText ?? ''),
             installmentsTotal: values.installmentsTotal || undefined,
             installmentsPaid: values.installmentsPaid || undefined,
             frequency: values.frequency,

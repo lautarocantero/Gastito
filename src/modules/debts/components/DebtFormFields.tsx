@@ -159,6 +159,17 @@ export function DebtFormFields({
                   {...register('installmentAmount', { setValueAs: parseAmountInput })}
                 />
               </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  fullWidth
+                  multiline
+                  minRows={3}
+                  maxRows={8}
+                  label="Monto de cada cuota (opcional)"
+                  helperText="Si las cuotas bajan: un monto por línea, desde la cuota 1 (ej. 155511,75). Pisa el monto de la cuota."
+                  {...register('installmentAmountsText')}
+                />
+              </Grid>
               <Grid size={{ xs: 12, sm: 4 }}>
                 <NumberField
                   fullWidth

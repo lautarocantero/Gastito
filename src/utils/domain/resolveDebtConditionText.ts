@@ -2,13 +2,15 @@ import { t } from '@/i18n'
 import type { Debt } from '@/typings/domain/types'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
 import { formatDueLabel } from '@/utils/formatting/formatDate'
+import { resolveInstallmentAmount } from './debtInstallments'
 import { resolveFrequencyLabel } from './resolveFrequencyLabel'
 
 export function resolveDebtConditionText(debt: Debt): string {
   const parts: string[] = []
 
-  if (debt.installmentAmount) {
-    parts.push(t('format.debt.installmentOf', { amount: formatCurrency(debt.installmentAmount) }))
+  const currentAmount = resolveInstallmentAmount(debt, debt.installmentsPaid ?? 0)
+  if (currentAmount) {
+    parts.push(t('format.debt.installmentOf', { amount: formatCurrency(currentAmount) }))
   }
   if (debt.installmentsTotal) {
     const remaining = Math.max(debt.installmentsTotal - (debt.installmentsPaid ?? 0), 0)

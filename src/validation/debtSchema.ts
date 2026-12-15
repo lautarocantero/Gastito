@@ -11,6 +11,8 @@ export const debtSchema = z.object({
   outstandingBalance: boundedNumber().nonnegative(),
   rateAnnual: boundedNumber().nonnegative().optional(),
   installmentAmount: boundedNumber().nonnegative().optional(),
+  /** Monto de cada cuota (índice 0 = cuota 1), para préstamos con cuotas que bajan. Pisa a `installmentAmount`. */
+  installmentAmounts: z.array(boundedNumber().nonnegative()).optional(),
   installmentsTotal: boundedNumber().int().min(1).optional(),
   installmentsPaid: boundedNumber().int().min(0).optional(),
   frequency: z.nativeEnum(PaymentFrequency).optional(),

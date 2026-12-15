@@ -3,6 +3,7 @@ import { Alert, Box, Button, Stack } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { addDebtFormSchema } from '@/validation/addDebtFormSchema'
+import { formatInstallmentAmounts } from '@/utils/domain/debtInstallments'
 import { DebtFormFields } from './DebtFormFields'
 import type { EditDebtFormProps } from '../typings/props'
 import type { AddDebtFormValues } from '../typings/types'
@@ -31,6 +32,7 @@ export function EditDebtForm({
       outstandingBalance: debt.outstandingBalance,
       rateAnnual: debt.rateAnnual,
       installmentAmount: debt.installmentAmount,
+      installmentAmountsText: formatInstallmentAmounts(debt.installmentAmounts),
       installmentsTotal: debt.installmentsTotal,
       installmentsPaid: debt.installmentsPaid,
       frequency: debt.frequency,

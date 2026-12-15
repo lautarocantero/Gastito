@@ -13,6 +13,7 @@ export const addDebtFormSchema = z
     ),
     rateAnnual: numberField(z.number().nonnegative().optional()),
     installmentAmount: numberField(z.number().nonnegative().optional()),
+    installmentAmountsText: z.string().optional(),
     installmentsTotal: numberField(z.number().int().min(1).optional()),
     installmentsPaid: numberField(z.number().int().min(0).optional()),
     frequency: z.nativeEnum(PaymentFrequency).optional(),

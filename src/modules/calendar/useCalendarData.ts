@@ -1,3 +1,4 @@
+import { resolveInstallmentAmount } from '@/utils/domain/debtInstallments'
 import { useMemo } from 'react'
 import {
   addDays,
@@ -143,18 +144,20 @@ export function computeCalendarData(
           ? debt.installmentsTotal - (debt.installmentsPaid ?? 0)
           : Infinity
         let guard = 0
+        let installmentIndex = debt.installmentsPaid ?? 0
         while (remaining > 0 && isoDate.slice(0, 7) <= currentMonth && guard < 400) {
           if (isoDate.startsWith(currentMonth)) {
             debtInstallmentsThisMonth.push({
               id: `debt-${debt.id}-${isoDate}`,
               isoDate,
-              amount: debt.installmentAmount as number,
+              amount: resolveInstallmentAmount(debt, installmentIndex) as number,
               label: debt.name
             })
           }
           if (debt.frequency === PaymentFrequency.ONCE) break
           isoDate = computeNextInstallmentDate(isoDate, debt.frequency)
           remaining -= 1
+          installmentIndex += 1
           guard += 1
         }
       })

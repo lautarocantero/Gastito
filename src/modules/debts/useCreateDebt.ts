@@ -5,6 +5,7 @@ import { addDebt } from '@/store/debts/debtsSlice'
 import { showToast } from '@/store/ui/uiSlice'
 import { useLoader } from '@/hooks/shared/useLoader'
 import { DebtStatus, OwnerType } from '@/typings/domain/enums'
+import { parseInstallmentAmounts } from '@/utils/domain/debtInstallments'
 import type { AddDebtFormValues, UseCreateDebtResult } from './typings/types'
 
 export function useCreateDebt(onCreated: () => void): UseCreateDebtResult {
@@ -24,6 +25,7 @@ export function useCreateDebt(onCreated: () => void): UseCreateDebtResult {
             outstandingBalance: values.outstandingBalance,
             rateAnnual: values.rateAnnual || undefined,
             installmentAmount: values.installmentAmount || undefined,
+            installmentAmounts: parseInstallmentAmounts(values.installmentAmountsText ?? ''),
             installmentsTotal: values.installmentsTotal || undefined,
             installmentsPaid: values.installmentsPaid || undefined,
             frequency: values.frequency,

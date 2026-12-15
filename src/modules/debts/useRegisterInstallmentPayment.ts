@@ -3,6 +3,7 @@ import { useAppDispatch } from '@/store/hooks'
 import { updateDebt } from '@/store/debts/debtsSlice'
 import { showToast } from '@/store/ui/uiSlice'
 import { useLoader } from '@/hooks/shared/useLoader'
+import { resolveInstallmentAmount } from '@/utils/domain/debtInstallments'
 import { computeNextInstallmentDate } from '@/utils/domain/computeNextInstallmentDate'
 import { DebtStatus, PaymentFrequency } from '@/typings/domain/enums'
 import type { Debt } from '@/typings/domain/types'
@@ -23,7 +24,9 @@ export function useRegisterInstallmentPayment(debt: Debt): UseRegisterInstallmen
             : 12
       const interest = (debt.outstandingBalance * (debt.rateAnnual ?? 0)) / 100 / periodsPerYear
       const outstandingBalance = Math.max(
-        debt.outstandingBalance + interest - (debt.installmentAmount ?? 0),
+        debt.outstandingBalance +
+          interest -
+          (resolveInstallmentAmount(debt, debt.installmentsPaid ?? 0) ?? 0),
         0
       )
       const isPaidOff =
