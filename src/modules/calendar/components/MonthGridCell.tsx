@@ -92,17 +92,17 @@ export function MonthGridCell({
               : day.isPast && day.isCurrentMonth
                 ? organicColors.brown.tint
                 : organicColors.surface)),
-        border: hasFinalInstallment
-          ? `3px solid ${organicColors.sage.main}`
-          : day.isToday
-            ? `3px solid ${organicColors.blue.main}`
+        border: day.isToday
+          ? `3px solid ${organicColors.blue.main}`
+          : hasFinalInstallment
+            ? `3px solid ${organicColors.sage.main}`
             : `1px solid ${eventStyle?.border ?? (day.isCardPaymentPeriod ? organicColors.violet.border : organicColors.neutral.border)}`,
         boxShadow: isHighlighted
           ? `0 0 0 3px ${organicColors.brown.main}`
           : isSelected
             ? `0 0 0 2px ${organicColors.blue.main}`
             : day.isToday
-              ? `0 0 0 2px ${organicColors.blue.tint}`
+              ? `inset 0 0 0 3px ${organicColors.blue.tint}, 0 0 0 2px ${organicColors.blue.tint}`
               : 'none',
         opacity: !day.isCurrentMonth ? 0.4 : day.isPast ? 0.55 : 1,
         transition: 'box-shadow 0.15s ease'
@@ -111,7 +111,19 @@ export function MonthGridCell({
       <Typography
         variant="body2"
         fontWeight={day.isToday ? 700 : 400}
-        color={day.isToday ? organicColors.blue.dark : undefined}
+        color={day.isToday ? '#fff' : undefined}
+        sx={
+          day.isToday
+            ? {
+                alignSelf: 'flex-start',
+                minWidth: 24,
+                px: 0.5,
+                textAlign: 'center',
+                borderRadius: 12,
+                backgroundColor: organicColors.blue.dark
+              }
+            : undefined
+        }
       >
         {day.dayOfMonth}
       </Typography>
