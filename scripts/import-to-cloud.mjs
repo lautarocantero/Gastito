@@ -62,7 +62,7 @@ export function validateImportData(data) {
     return seen
   }
 
-  const notLists = ['accounts', 'movements', 'payments', 'debts', 'savings'].filter(
+  const notLists = ['accounts', 'movements', 'payments', 'debts', 'debtUpdates', 'savings'].filter(
     (name) => data[name] !== undefined && !Array.isArray(data[name])
   )
   for (const name of notLists) fail(name, 'tiene que ser una lista')
@@ -331,6 +331,20 @@ export function applyImport(vault, data) {
     const { key: _key, ...fields } = item
     vault.debts.push({ id, direction: 'OWED_BY_HOUSEHOLD', ownerType: 'HOUSEHOLD', status: 'ACTIVE', ...fields })
     report.added.push(`Deuda "${item.name}" con ${item.counterparty}: debés $${formatArs(item.outstandingBalance)}`)
+  }
+
+  // Edita deudas que ya existen (sin tocar lo pagado): `match` es parte del nombre y tiene que
+  // dar exactamente una deuda activa.
+  for (const item of data.debtUpdates ?? []) {
+    const wanted = normalize(item.match)
+    const found = vault.debts.filter((debt) => debt.status === 'ACTIVE' && normalize(debt.name).includes(wanted))
+    if (found.length !== 1) {
+      throw new Error(`debtUpdates "${item.match}": encontré ${found.length} deudas activas, tiene que ser 1.`)
+    }
+    const [debt] = found
+    if (item.installmentAmounts !== undefined) debt.installmentAmounts = item.installmentAmounts
+    if (item.nextInstallmentDate !== undefined) debt.nextInstallmentDate = item.nextInstallmentDate
+    report.added.push(`Deuda "${debt.name}" actualizada: ${Object.keys(item).filter((k) => k !== 'match').join(', ')}`)
   }
 
   for (const item of data.savings ?? []) {
