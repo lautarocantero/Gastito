@@ -42,7 +42,7 @@ export type UseDeleteDebtResult = {
 }
 
 export type UseRegisterInstallmentPaymentResult = {
-  submit: () => void
+  submit: (accountId: string, onDone?: () => void) => void
   isSubmitting: boolean
   errorMessage: string | null
 }

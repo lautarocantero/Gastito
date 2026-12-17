@@ -62,7 +62,7 @@ export function validateImportData(data) {
     return seen
   }
 
-  const notLists = ['accounts', 'movements', 'payments', 'debts', 'debtUpdates', 'savings'].filter(
+  const notLists = ['accounts', 'movements', 'payments', 'debts', 'debtUpdates', 'accountBalances', 'savingsRemove', 'savingsUpdates', 'savings'].filter(
     (name) => data[name] !== undefined && !Array.isArray(data[name])
   )
   for (const name of notLists) fail(name, 'tiene que ser una lista')
@@ -191,6 +191,10 @@ export function applyImport(vault, data) {
         account.balance = item.balance
       } else {
         report.skipped.push(`Cuenta: uso la que ya existe, "${account.name}" (no toco su saldo)`)
+      }
+      if (item.type === 'CREDIT_CARD' && typeof item.usedAmount === 'number' && account.usedAmount !== item.usedAmount) {
+        report.added.push(`Usado de "${account.name}": $${formatArs(account.usedAmount ?? 0)} → $${formatArs(item.usedAmount)}`)
+        account.usedAmount = item.usedAmount
       }
       if (item.type === 'CREDIT_CARD') {
         if (!account.closingDay && item.closingDay) account.closingDay = item.closingDay
@@ -331,6 +335,57 @@ export function applyImport(vault, data) {
     const { key: _key, ...fields } = item
     vault.debts.push({ id, direction: 'OWED_BY_HOUSEHOLD', ownerType: 'HOUSEHOLD', status: 'ACTIVE', ...fields })
     report.added.push(`Deuda "${item.name}" con ${item.counterparty}: debés $${formatArs(item.outstandingBalance)}`)
+  }
+
+  // Fija el saldo de cuentas que ya existen (no tarjetas): `match` es parte del nombre y se aplican
+  // todas las que coincidan en esa moneda. Si no hay ninguna, corta antes de guardar.
+  for (const item of data.accountBalances ?? []) {
+    const wanted = normalize(item.match)
+    const currency = item.currency ?? 'ARS'
+    const found = vault.accounts.filter(
+      (account) =>
+        account.type !== 'CREDIT_CARD' &&
+        (account.currency ?? 'ARS') === currency &&
+        normalize(account.name).includes(wanted)
+    )
+    if (found.length === 0) throw new Error(`accountBalances "${item.match}" (${currency}): no encontré cuentas.`)
+    for (const account of found) {
+      report.added.push(`Saldo de "${account.name}": ${formatMoney(account.balance, currency)} → ${formatMoney(item.balance, currency)}`)
+      account.balance = item.balance
+    }
+  }
+
+  // Quita inversiones que ya existen (nombre parcial; si no hay ninguna, no hace nada).
+  for (const item of data.savingsRemove ?? []) {
+    const wanted = normalize(item.match)
+    const found = vault.savingsInstruments.filter((instrument) => normalize(instrument.name).includes(wanted))
+    if (found.length > 1) throw new Error(`savingsRemove "${item.match}": encontré ${found.length} inversiones, tiene que ser 1.`)
+    for (const instrument of found) {
+      vault.savingsInstruments.splice(vault.savingsInstruments.indexOf(instrument), 1)
+      report.added.push(`Inversión quitada: "${instrument.name}" ($${formatArs(instrument.principal)})`)
+    }
+  }
+
+  // Cambia el monto de inversiones (nombre parcial, tiene que dar a lo sumo una). Si no existe y
+  // viene `name`, la crea.
+  for (const item of data.savingsUpdates ?? []) {
+    const wanted = normalize(item.match)
+    const found = vault.savingsInstruments.filter((instrument) => normalize(instrument.name).includes(wanted))
+    if (found.length > 1) throw new Error(`savingsUpdates "${item.match}": encontré ${found.length} inversiones, tiene que ser 1.`)
+    if (found.length === 0) {
+      if (!item.name) throw new Error(`savingsUpdates "${item.match}": no existe y falta "name" para crearla.`)
+      vault.savingsInstruments.push({
+        id: ID('savings', normalize(item.name).replace(/[^a-z0-9]+/g, '-')),
+        name: item.name,
+        principal: item.principal,
+        liquidAnytime: true,
+        ownerType: 'HOUSEHOLD'
+      })
+      report.added.push(`Inversión nueva "${item.name}" $${formatArs(item.principal)}`)
+      continue
+    }
+    report.added.push(`Inversión "${found[0].name}": $${formatArs(found[0].principal)} → $${formatArs(item.principal)}`)
+    found[0].principal = item.principal
   }
 
   // Edita deudas que ya existen (sin tocar lo pagado): `match` es parte del nombre y tiene que

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Box,
   Button,
@@ -15,7 +16,7 @@ import CallReceivedIcon from '@mui/icons-material/CallReceived'
 import { organicColors, organicTypography } from '@/theme/tokens'
 import { formatCurrency } from '@/utils/formatting/formatCurrency'
 import { DebtDirection, DebtStatus } from '@/typings/domain/enums'
-import { useRegisterInstallmentPayment } from '../useRegisterInstallmentPayment'
+import { PayInstallmentDialog } from './PayInstallmentDialog'
 import type { DebtRowProps } from '../typings/props'
 
 export function DebtRow({ debt, onEdit, onDelete }: DebtRowProps): React.JSX.Element {
@@ -25,7 +26,7 @@ export function DebtRow({ debt, onEdit, onDelete }: DebtRowProps): React.JSX.Ele
   const accentIconBg = isOwedByHousehold
     ? organicColors.overdue.border
     : organicColors.income.iconBg
-  const { submit: registerInstallmentPayment, isSubmitting } = useRegisterInstallmentPayment(debt)
+  const [isPayDialogOpen, setIsPayDialogOpen] = useState(false)
 
   return (
     <Card
@@ -133,17 +134,15 @@ export function DebtRow({ debt, onEdit, onDelete }: DebtRowProps): React.JSX.Ele
         )}
         {!isPaidOff && debt.installmentAmount != null && (
           <Stack direction="row" justifyContent="flex-end">
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={registerInstallmentPayment}
-              disabled={isSubmitting}
-            >
+            <Button size="small" variant="outlined" onClick={() => setIsPayDialogOpen(true)}>
               Registrar pago de cuota
             </Button>
           </Stack>
         )}
       </Stack>
+      {isPayDialogOpen && (
+        <PayInstallmentDialog debt={debt} open onClose={() => setIsPayDialogOpen(false)} />
+      )}
     </Card>
   )
 }

@@ -42,6 +42,12 @@ export type EditDebtDialogProps = {
   onClose: () => void
 }
 
+export type PayInstallmentDialogProps = {
+  debt: Debt
+  open: boolean
+  onClose: () => void
+}
+
 export type DeleteDebtDialogProps = {
   debt: Debt
   open: boolean
